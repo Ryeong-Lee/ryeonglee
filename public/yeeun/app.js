@@ -1,4 +1,5 @@
 import { artSVG, ART_SIZE } from "./art.js";
+import { stylize, copyCanvas } from "./stylize.js";
 
 /* ------------------------------------------------------------------ */
 /* 상태                                                                 */
@@ -42,33 +43,43 @@ const groupDone = (g) => g.ids.filter((id) => read.has(String(id))).length;
 /* ------------------------------------------------------------------ */
 /* 핫스팟 요소                                                           */
 /* ------------------------------------------------------------------ */
-const ARROW = `<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
-const BACK_ARROW = `<svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>`;
+const ICON = (id) => `<svg viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
+const PALETTE = ["#7b61ff", "#ff7eb6", "#2ed3a5", "#59c3ff", "#ffa94d", "#b06bff", "#ff6b8b", "#3fb8af"];
+const colorOf = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
+const initial = (name) => (String(name || "").replace(/[^가-힣A-Za-z]/g, "")[0] || "글");
+const BACKWARD = /돌아|처음|복도|밖으로|로비로|아래로|안으로|내려다/;
 
 function hotspotEl(h, i) {
   const n = el("div", `hs hs-${h.kind}`);
   n.dataset.hid = h.id;
+  const a = `style="--a:${0.25 + i * 0.12}s"`;
   if (h.kind === "group") {
     const g = GROUPS[h.group];
-    if (!g) { n.innerHTML = `<div class="pin"><button class="card" type="button">(없는 묶음: ${esc(h.group)})</button></div>`; }
+    if (!g) { n.innerHTML = `<div class="pin"><button class="bubble" type="button"><span class="txt"><b>(없는 묶음: ${esc(h.group)})</b></span></button></div>`; }
     else {
-      const done = groupDone(g);
-      if (done === g.ids.length) n.classList.add("read");
-      n.innerHTML = `<div class="dot"></div><div class="pin" style="--d:${(i * 0.7) % 4}s">
-        <button class="card" type="button"><span class="bk">${done === g.ids.length ? "✓" : g.ids.length}</span>
-        <span><em>${esc(g.part.no)} · ${esc(g.part.title)}</em>${esc(g.title)}<small>${g.ids.length}편${done ? ` · ${done}편 읽음` : ""}</small></span></button>
-        <div class="stem"></div></div>`;
+      const done = groupDone(g), all = done === g.ids.length;
+      if (all) n.classList.add("read");
+      n.innerHTML = `<div class="ground"></div><div class="pin" style="--d:${(i * 0.7) % 4}s"><div class="appear" ${a}>
+        <button class="bubble" type="button">${done ? "" : `<span class="quest">NEW</span>`}
+          <span class="avatar">${all ? ICON("i-check") : ICON("i-book")}<span class="cnt">${g.ids.length}</span></span>
+          <span class="txt"><em>${esc(g.part.no)} · ${esc(g.part.title)}</em><b>${esc(g.title)}</b><small>${g.ids.length}편의 이야기${done ? ` · ${done}편 읽음` : ""}</small></span></button>
+        <div class="tail"></div><div class="stem"></div></div></div>`;
     }
   } else if (h.kind === "story") {
-    const r = read.has(String(h.story));
+    const r = read.has(String(h.story)), au = storyAuthor(h.story), g = GROUPS[groupOfStory(h.story)];
     if (r) n.classList.add("read");
-    n.innerHTML = `<div class="dot"></div><div class="pin" style="--d:${(i * 0.7) % 4}s">
-      <button class="card" type="button"><span class="bk">${r ? "✓" : "글"}</span>
-      <span><em>${esc(GROUPS[groupOfStory(h.story)]?.part.no ?? "")} · ${esc(GROUPS[groupOfStory(h.story)]?.title ?? "")}</em>${esc(storyTitle(h.story))}<small>${esc(storyAuthor(h.story))}</small></span></button>
-      <div class="stem"></div></div>`;
+    n.innerHTML = `<div class="ground"></div><div class="pin" style="--d:${(i * 0.7) % 4}s"><div class="appear" ${a}>
+      <button class="bubble" type="button">${r ? "" : `<span class="quest">NEW</span>`}
+        <span class="avatar author" style="--c:${colorOf(au)}">${r ? ICON("i-check") : esc(initial(au))}</span>
+        <span class="txt"><em>${esc(g?.part.no ?? "")} · ${esc(g?.title ?? "")}</em><b>${esc(storyTitle(h.story))}</b><small>${esc(au)}</small></span></button>
+      <div class="tail"></div><div class="stem"></div></div></div>`;
   } else {
-    const backward = /돌아|처음|복도|밖으로|로비로|아래로|안으로/.test(h.label || "");
-    n.innerHTML = `<button class="ring" type="button" aria-label="${esc(h.label)}">${backward ? BACK_ARROW : ARROW}</button><div class="label">${esc(h.label || DATA.scenes[h.to]?.title || h.to)}</div>`;
+    const t = DATA.scenes[h.to], backward = BACKWARD.test(h.label || "");
+    const fl = t && DATA.floors.find((f) => f.id === t.floor);
+    const lb = h.label || "";
+    const icon = /올려|위로/.test(lb) ? "i-up" : /내려|아래/.test(lb) ? "i-down" : backward ? "i-arrow-back" : "i-arrow";
+    n.innerHTML = `<div class="appear" ${a}><button class="portal" type="button" aria-label="${esc(h.label)}"><span class="p-wave"></span><span class="p-wave w2"></span><span class="p-ring"></span><span class="p-core">${ICON(icon)}</span></button></div>
+      <div class="label">${fl ? `<span class="fchip">${esc(fl.name)}</span>` : ""}${esc(h.label || t?.title || h.to)}</div>`;
   }
   n.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -78,6 +89,40 @@ function hotspotEl(h, i) {
     else go(h.to, { origin: h });
   });
   return n;
+}
+
+/* 떠다니는 빛 먼지 (장면 분위기) */
+function motes(layer) {
+  const c = el("canvas", "fx"); layer.append(c);
+  const ctx = c.getContext("2d");
+  const dpr = Math.min(devicePixelRatio, 2);
+  const ps = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 2.2, v: 0.00012 + Math.random() * 0.00035, p: Math.random() * 6.28 }));
+  let raf = 0, alive = true;
+  const tick = (t) => {
+    if (!alive) return;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    for (const q of ps) {
+      q.y -= q.v; if (q.y < -0.05) { q.y = 1.05; q.x = Math.random(); }
+      const x = (q.x + Math.sin(t / 3000 + q.p) * 0.015) * w, y = q.y * h;
+      const a = 0.35 + 0.35 * Math.sin(t / 900 + q.p);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, q.r * 4);
+      g.addColorStop(0, `rgba(255,250,225,${a})`); g.addColorStop(1, "rgba(255,250,225,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, q.r * 4, 0, 6.29); ctx.fill();
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  return () => { alive = false; cancelAnimationFrame(raf); };
+}
+
+/* 사진 → 애니메이션 톤 (sc.style === "photo" 이면 원본 그대로) */
+function toon(img, sc, key) {
+  if (sc.style === "photo") return null;
+  const out = stylize(img, key);
+  return out ? copyCanvas(out) : null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -90,9 +135,10 @@ async function flatLayer(layer, sc, src) {
   if (src) {
     const img = new Image();
     img.alt = sc.title; img.src = src; img.draggable = false;
-    try { await img.decode(); iw = img.naturalWidth; ih = img.naturalHeight; stage.append(img); }
-    catch { stage.innerHTML = artSVG(sc.art); console.warn("사진을 불러오지 못했어요:", src); }
-  } else stage.innerHTML = artSVG(sc.art);
+    const media = el("div", "media"); stage.append(media);
+    try { await img.decode(); iw = img.naturalWidth; ih = img.naturalHeight; media.append(toon(img, sc, src) || img); }
+    catch { media.innerHTML = artSVG(sc.art); console.warn("사진을 불러오지 못했어요:", src); }
+  } else stage.append(el("div", "media", artSVG(sc.art)));
 
   const overlay = el("div", "overlay");
   stage.append(overlay);
@@ -141,7 +187,10 @@ async function panoLayer(layer, sc, src) {
   const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 1100);
   const geo = new THREE.SphereGeometry(500, 64, 40);
   geo.scale(-1, 1, 1);
-  const tex = await new THREE.TextureLoader().loadAsync(src);
+  const pimg = new Image(); pimg.crossOrigin = "anonymous"; pimg.src = src; await pimg.decode();
+  const tc = toon(pimg, sc, src);
+  const tex = tc ? new THREE.CanvasTexture(tc) : new THREE.Texture(pimg);
+  tex.needsUpdate = true;
   tex.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex }));
   scene.add(mesh);
@@ -225,6 +274,9 @@ async function buildLayer(id) {
     try { api = await panoLayer(layer, sc, src); }
     catch (err) { console.warn("360° 사진을 불러오지 못했어요:", err); layer.innerHTML = ""; api = await flatLayer(layer, sc, null); }
   } else api = await flatLayer(layer, sc, src);
+  const stopFx = motes(layer);
+  const d = api.dispose.bind(api);
+  api.dispose = () => { stopFx(); d(); };
   return { id, layer, api };
 }
 
@@ -236,8 +288,10 @@ async function go(to, { origin = null, back = false, push = true, instant = fals
   busy = true;
   closeDrawer();
   const old = current;
+  if (old && !instant) { $("travel-text").textContent = `${DATA.scenes[to].title}(으)로 이동 중`; $("travel").classList.add("show"); }
   if (old && origin && old.api.focus) await old.api.focus(origin.x, origin.y);
   const next = await buildLayer(to);
+  $("travel").classList.remove("show");
   current = next;
   vp.append(next.layer);
   next.api.layout();
@@ -321,32 +375,67 @@ addEventListener("resize", () => current?.api.layout());
 /* ------------------------------------------------------------------ */
 /* 화면 정보 (상단, 깊이, 내레이션, 목차)                                  */
 /* ------------------------------------------------------------------ */
-let captionTimer = 0, hintCount = 0;
+let captionTimer = 0, typeTimer = 0, hintCount = 0;
+const RING_LEN = 113.1;
+function updateRing(bump = false) {
+  const done = ALL_IDS.filter((id) => read.has(String(id))).length;
+  $("ring-n").textContent = done; $("ring-t").textContent = `/${ALL_IDS.length}`;
+  $("ring-fg").style.strokeDashoffset = RING_LEN * (1 - done / ALL_IDS.length);
+  if (bump) { $("ring").classList.remove("bump"); void $("ring").offsetWidth; $("ring").classList.add("bump"); }
+}
+const unreadOnFloor = (fid) => Object.entries(DATA.scenes).filter(([, s]) => s.floor === fid).flatMap(([, s]) => s.hotspots)
+  .flatMap((h) => h.kind === "group" ? (GROUPS[h.group]?.ids || []) : h.kind === "story" ? [h.story] : []).filter((id) => !read.has(String(id))).length;
+function renderMinimap(sc) {
+  const mm = $("depth");
+  mm.innerHTML = `<div class="mm-roof"><i></i></div>`;
+  const fs = el("div", "mm-floors"); mm.append(fs);
+  DATA.floors.forEach((f) => {
+    const on = f.id === sc.floor, nb = unreadOnFloor(f.id);
+    const b = el("button", "mm-floor" + (on ? " on" : ""), `<span class="fn">${esc(f.name.replace("층", "F").replace("로비", "L"))}</span><span class="fd">${esc(f.desc.split("·")[0])}</span>${nb ? `<span class="nb">${nb}</span>` : ""}`);
+    b.title = `${f.name} · ${f.desc}`; b.dataset.f = f.id;
+    b.onclick = () => { if (f.hub !== current.id) go(f.hub, { back: DATA.floors.indexOf(f) > floorIdx(current.id) }); };
+    fs.append(b);
+  });
+  const g = el("button", "mm-ground" + (!floorOf(current.id) ? " on" : ""), "🌳 교회 밖");
+  g.onclick = () => { if (current.id !== "exterior" && DATA.scenes.exterior) go("exterior", { back: true }); };
+  mm.append(g);
+  // 로비 ↔ 2층 뚫린 천장 표시
+  requestAnimationFrame(() => {
+    const a = fs.querySelector('[data-f="2F"]'), b = fs.querySelector('[data-f="L"]');
+    if (!a || !b) return;
+    const bar = el("div", "mm-atrium"); bar.title = "로비와 2층은 층고가 뚫려 있어요";
+    bar.style.top = a.offsetTop + 4 + "px"; bar.style.height = b.offsetTop + b.offsetHeight - a.offsetTop - 8 + "px";
+    fs.append(bar);
+  });
+}
+function narrate(text, who) {
+  const cap = $("caption"), p = $("caption-text");
+  cap.classList.remove("show", "done");
+  clearTimeout(captionTimer); clearInterval(typeTimer);
+  if (!text) return;
+  $("caption-who").textContent = who;
+  p.textContent = "";
+  setTimeout(() => {
+    cap.classList.add("show");
+    let k = 0; const chars = [...text];
+    typeTimer = setInterval(() => {
+      p.textContent = chars.slice(0, ++k).join("");
+      if (k >= chars.length) { clearInterval(typeTimer); cap.classList.add("done"); captionTimer = setTimeout(() => cap.classList.remove("show"), 4500); }
+    }, 38);
+  }, 500);
+}
 function updateUI() {
   const sc = DATA.scenes[current.id], fl = floorOf(current.id);
+  $("floor-chip").textContent = fl ? fl.name.replace("층", "F").replace("로비", "L") : "밖";
   $("where-chapter").textContent = fl ? `${fl.name} · ${fl.desc}` : "건물 밖";
   $("where-title").textContent = sc.title;
+  const card = document.querySelector(".place-card");
+  card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap");
   $("btn-back").disabled = !trail.length;
   document.title = `${sc.title} · ${DATA.book.title}`;
-
-  const depth = $("depth");
-  depth.innerHTML = `<div class="elev-title">층</div>`;
-  DATA.floors.forEach((f) => {
-    const on = f.id === sc.floor;
-    const b = el("button", on ? "on" : "", `<span class="pip">${esc(f.name.replace("층", ""))}</span><span class="nm">${esc(f.name)} · ${esc(f.desc)}</span>`);
-    b.title = `${f.name} · ${f.desc}`;
-    b.onclick = () => { if (f.hub !== current.id) go(f.hub, { back: DATA.floors.indexOf(f) > floorIdx(current.id) }); };
-    depth.append(b);
-  });
-
-  const cap = $("caption");
-  cap.classList.remove("show");
-  clearTimeout(captionTimer);
-  if (sc.caption) {
-    cap.textContent = sc.caption;
-    setTimeout(() => cap.classList.add("show"), 450);
-    captionTimer = setTimeout(() => cap.classList.remove("show"), 6500);
-  }
+  renderMinimap(sc);
+  updateRing();
+  narrate(sc.caption, fl ? `${fl.name} · ${sc.title}` : sc.title);
   if (hintCount++ < 2 && !EDIT) { $("hint").classList.add("show"); setTimeout(hideHint, 5000); }
   renderTOC();
   if (EDIT) renderEditor();
@@ -356,16 +445,18 @@ const hideHint = () => $("hint").classList.remove("show");
 function renderTOC() {
   const done = ALL_IDS.filter((id) => read.has(String(id))).length;
   $("book-title").textContent = DATA.book.title;
-  $("progress").textContent = `읽은 이야기 ${done} / ${ALL_IDS.length}`;
+  $("progress").innerHTML = `읽은 이야기 <b>${done}</b> / ${ALL_IDS.length}<i><b style="width:${(done / ALL_IDS.length) * 100}%"></b></i>`;
   const toc = $("toc");
   toc.innerHTML = "";
-  for (const p of DATA.book.parts) {
-    const li = el("li", "", `<div class="ch-no">${esc(p.no)}</div><div class="ch-title">${esc(p.title)}</div><div class="ch-desc">${esc(p.sub || "")}</div>`);
+  DATA.book.parts.forEach((p, pi) => {
+    const li = el("li", "", `<div class="ch-head"><div class="ch-no">${esc(p.no)}</div><div class="ch-title">${esc(p.title)}</div></div><div class="ch-desc">${esc(p.sub || "")}</div>`);
+    li.style.setProperty("--i", pi);
     for (const g of p.groups) {
       const sid = sceneOfGroup(g.key);
       const sc = sid && DATA.scenes[sid], fl = sid && floorOf(sid);
       const here = current?.id === sid;
-      const b = el("button", "place" + (here ? " here" : ""), `<span class="g-t">${esc(g.title)}<small>${g.ids.length}편${groupDone(g) ? ` · ${groupDone(g)} 읽음` : ""}</small></span><span class="g-loc">📍 ${esc(fl && sc && sc.title !== fl.name && !sc.title.startsWith(fl.name) ? fl.name + " " : "")}${esc(sc ? sc.title : "미배치")}</span>`);
+      const dn = groupDone(g);
+      const b = el("button", "place" + (here ? " here" : "") + (dn === g.ids.length ? " done" : ""), `${ICON("i-pin")}<span class="g"><span class="g-t">${esc(g.title)}</span><span class="g-loc">${esc(fl && sc && sc.title !== fl.name && !sc.title.startsWith(fl.name) ? fl.name + " " : "")}${esc(sc ? sc.title : "미배치")}</span></span><span class="g-n">${dn ? `${dn}/` : ""}${g.ids.length}편</span>`);
       b.onclick = async () => {
         if (!sid) return openGroup(g.key);
         closeDrawer();
@@ -374,7 +465,7 @@ function renderTOC() {
       li.append(b);
     }
     toc.append(li);
-  }
+  });
 }
 const openDrawer = () => { $("drawer").classList.add("open"); $("scrim").classList.add("show"); $("drawer").setAttribute("aria-hidden", "false"); };
 const closeDrawer = () => { $("drawer").classList.remove("open"); $("scrim").classList.remove("show"); $("drawer").setAttribute("aria-hidden", "true"); };
@@ -396,12 +487,37 @@ function renderBody(body) {
 }
 
 let openId = null;
+let pageNo = 1;
+/* 이미 펼쳐진 책이면: 지금 펼침면을 복제해서 한 장 넘기는 연출 */
+function flipPage(fill) {
+  const r = $("reader"), book = $("book");
+  if (!r.classList.contains("open") || innerWidth <= 720 || matchMedia("(prefers-reduced-motion: reduce)").matches) { fill(); return; }
+  const oldRight = $("page-right").cloneNode(true);
+  oldRight.removeAttribute("id"); oldRight.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+  oldRight.querySelector(".page-inner").scrollTop = $("page-right").querySelector(".page-inner").scrollTop;
+  fill();
+  const newLeft = $("page-left").cloneNode(true);
+  newLeft.removeAttribute("id"); newLeft.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+  const leaf = el("div", "leaf"); leaf.append(oldRight, newLeft);
+  book.querySelectorAll(".leaf").forEach((x) => x.remove());
+  book.append(leaf);
+  setTimeout(() => leaf.remove(), 900);
+}
+function fillPageNos() {
+  $("r-pno-l").textContent = `— ${pageNo * 2} —`;
+  $("r-pno-r").textContent = `— ${pageNo * 2 + 1} —`;
+}
 function showReader() {
-  $("reader").classList.add("open");
-  $("reader").setAttribute("aria-hidden", "false");
-  $("reader").querySelector(".paper").scrollTop = 0;
+  const r = $("reader");
+  fillPageNos();
+  r.querySelectorAll(".page-inner").forEach((x) => (x.scrollTop = 0));
+  if (!r.classList.contains("open")) {
+    r.classList.add("open");
+    r.setAttribute("aria-hidden", "false");
+  }
 }
 function markRead(id) {
+  if (!read.has(String(id))) setTimeout(() => updateRing(true), 300);
   read.add(String(id));
   localStorage.setItem(READ_KEY, JSON.stringify([...read]));
 }
@@ -410,8 +526,15 @@ function markRead(id) {
 function openGroup(key) {
   const g = GROUPS[key];
   if (!g) return;
+  pageNo++;
+  flipPage(() => fillGroup(key, g));
+  showReader();
+  if (!EDIT) history.replaceState(null, "", `${location.pathname}${location.search}#${current.id}/${key}`);
+}
+function fillGroup(key, g) {
   openId = key;
   const sid = sceneOfGroup(key), fl = sid && floorOf(sid);
+  $("r-mark").textContent = g.part.no;
   $("r-kicker").textContent = `${g.part.no} ${g.part.title}${sid ? ` · 📍 ${fl ? fl.name + " " : ""}${DATA.scenes[sid].title}` : ""}`;
   $("r-title").textContent = g.title;
   $("r-author").textContent = `${g.ids.length}편의 이야기`;
@@ -421,7 +544,9 @@ function openGroup(key) {
   g.ids.forEach((id, i) => {
     const li = el("li");
     const has = DATA.bodies?.[id];
-    const a = el(has ? "button" : "a", "story-item" + (read.has(String(id)) ? " read" : ""), `<span class="no">${i + 1}</span><span class="t">${esc(storyTitle(id))}${storyAuthor(id) ? `<small>${esc(storyAuthor(id))}</small>` : ""}</span><span class="go">${read.has(String(id)) ? "✓ 읽음" : has ? "읽기" : "읽기 ↗"}</span>`);
+    li.style.setProperty("--i", i);
+    const au = storyAuthor(id);
+    const a = el(has ? "button" : "a", "story-item" + (read.has(String(id)) ? " read" : ""), `<span class="ava" style="--c:${colorOf(au)}">${esc(initial(au))}</span><span class="t"><b>${esc(storyTitle(id))}</b>${au ? `<small>${esc(au)}</small>` : ""}</span><span class="go">${read.has(String(id)) ? "✓ 읽음" : has ? "읽기" : "읽기 ↗"}</span>`);
     if (has) a.onclick = () => openStory(id, key);
     else { a.href = storyLink(id); a.target = "_blank"; a.rel = "noopener"; a.onclick = () => { markRead(id); setTimeout(() => openGroup(key), 300); }; }
     li.append(a); ol.append(li);
@@ -442,14 +567,18 @@ function openGroup(key) {
       else openGroup(nextKey);
     };
   }
-  showReader();
-  if (!EDIT) history.replaceState(null, "", `${location.pathname}${location.search}#${current.id}/${key}`);
 }
 
 /* 본문이 data.js 에 있는 글은 이 안에서 바로 읽기 */
 function openStory(id, key, single = false) {
+  pageNo++;
+  flipPage(() => fillStory(id, key, single));
+  showReader();
+}
+function fillStory(id, key, single) {
   openId = key || String(id);
   const g = GROUPS[key];
+  $("r-mark").textContent = g ? g.part.no : "";
   $("r-kicker").textContent = g ? `${g.part.no} ${g.part.title} · ${g.title}` : "";
   $("r-title").textContent = storyTitle(id);
   $("r-author").textContent = storyAuthor(id) ? `글 · ${storyAuthor(id)}` : "";
@@ -463,7 +592,6 @@ function openStory(id, key, single = false) {
   $("r-next").textContent = single ? `「${g?.title}」 묶음 전체 보기` : "← 목록으로";
   $("r-next").onclick = () => openGroup(key);
   if (body) markRead(id);
-  showReader();
 }
 
 function closeStory() {
@@ -650,7 +778,12 @@ go(first, { instant: true, push: false }).then(() => {
     if (hashStory && GROUPS[hashStory]) openGroup(hashStory);
   }
 });
-$("intro-go").onclick = () => $("intro").classList.add("hide");
+$("intro-go").onclick = () => {
+  const it = $("intro");
+  it.classList.add("opening");
+  setTimeout(() => it.classList.add("hide"), 1100);
+  setTimeout(() => current && narrate(DATA.scenes[current.id].caption, DATA.scenes[current.id].title), 1500);
+};
 addEventListener("hashchange", () => {
   const [sc, grp] = decodeURIComponent(location.hash.slice(1)).split("/");
   if (DATA.scenes[sc] && sc !== current?.id) go(sc, { instant: true }).then(() => { if (grp && GROUPS[grp]) openGroup(grp); });

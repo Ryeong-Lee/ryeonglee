@@ -4,70 +4,121 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>예은북 메타버스 · 특이하지만, 특이할 것 없는 교회</title>
-  <meta name="description" content="노원구 상계동 예은교회의 이야기를 걸어 들어가며 읽는 메타버스 전자책" />
+  <meta name="description" content="노원구 상계동 예은교회 설립 33주년 글모음을 걸어 들어가며 읽는 메타버스 전자책" />
+  <meta name="theme-color" content="#221a3d" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div id="viewport" aria-live="polite"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10.2 5 7.6 4.5 4 4.8v13c3.6-.3 6.2.2 8 1.7 1.8-1.5 4.4-2 8-1.7v-13c-3.6-.3-6.2.2-8 1.7Z"/><path d="M12 6.5v13"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-arrow-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+      <symbol id="i-feather" viewBox="0 0 24 24"><path d="M20 4C11 4 6 9 6 18M6 18l-2 2M6 18c6 0 10-3 11-8h-5"/></symbol>
+    </defs>
+  </svg>
 
-  <header class="topbar">
-    <button class="icon-btn" id="btn-toc" aria-label="목차 열기">
-      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-    </button>
-    <div class="where">
-      <div class="where-chapter" id="where-chapter"></div>
-      <div class="where-title" id="where-title"></div>
+  <div id="viewport" aria-live="polite"></div>
+  <div class="vignette"></div>
+
+  <header class="hud">
+    <button class="hud-btn book-btn" id="btn-toc" aria-label="목차 열기"><svg><use href="#i-book"/></svg><span>목차</span></button>
+    <div class="place-card">
+      <span class="floor-chip" id="floor-chip">밖</span>
+      <div>
+        <div class="place-sub" id="where-chapter"></div>
+        <div class="place-title" id="where-title"></div>
+      </div>
     </div>
-    <button class="icon-btn" id="btn-back" aria-label="뒤로">
-      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
-    </button>
+    <div class="hud-right">
+      <div class="ring" id="ring" title="읽은 이야기">
+        <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="ring-bg"/><circle cx="22" cy="22" r="18" class="ring-fg" id="ring-fg"/></svg>
+        <div class="ring-txt"><b id="ring-n">0</b><span id="ring-t">/0</span></div>
+      </div>
+      <button class="hud-btn" id="btn-back" aria-label="뒤로"><svg><use href="#i-back"/></svg></button>
+    </div>
   </header>
 
-  <nav class="depth" id="depth" aria-label="깊이"></nav>
+  <nav class="minimap" id="depth" aria-label="층 안내"></nav>
 
-  <div class="caption" id="caption"></div>
-  <div class="hint" id="hint">끌어서 둘러보고, 떠 있는 제목을 눌러 이야기를 읽어 보세요</div>
+  <div class="dialog" id="caption">
+    <div class="dialog-who" id="caption-who"></div>
+    <p id="caption-text"></p>
+  </div>
+  <div class="hint" id="hint"><span class="hint-hand">👆</span> 끌어서 둘러보고, 떠 있는 책을 눌러 이야기를 펼쳐 보세요</div>
+  <div class="travel" id="travel"><svg><use href="#i-book"/></svg><span id="travel-text"></span></div>
 
   <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-spine"></div>
     <div class="drawer-head">
       <div>
-        <div class="drawer-kicker">예은북 메타버스</div>
+        <div class="drawer-kicker">예은교회 설립 33주년 글모음</div>
         <h2 id="book-title"></h2>
         <div class="progress" id="progress"></div>
       </div>
-      <button class="icon-btn" id="btn-toc-close" aria-label="목차 닫기">
-        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <button class="hud-btn ghost" id="btn-toc-close" aria-label="목차 닫기"><svg><use href="#i-close"/></svg></button>
     </div>
     <ol class="toc" id="toc"></ol>
   </aside>
   <div class="scrim" id="scrim"></div>
 
   <div class="reader" id="reader" role="dialog" aria-modal="true" aria-hidden="true">
-    <article class="paper">
-      <button class="icon-btn reader-close" id="reader-close" aria-label="닫기">
-        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-      <div class="paper-kicker" id="r-kicker"></div>
-      <h1 id="r-title"></h1>
-      <div class="paper-author" id="r-author"></div>
-      <div class="paper-body" id="r-body"></div>
-      <div class="paper-foot">
-        <a class="btn ghost" id="r-link" target="_blank" rel="noopener">전자책에서 읽기 ↗</a>
-        <button class="btn" id="r-next">이 장소의 다음 이야기 →</button>
-      </div>
-    </article>
+    <div class="book" id="book">
+      <div class="book-board"></div>
+      <section class="page page-left" id="page-left">
+        <div class="page-inner">
+          <div class="paper-kicker" id="r-kicker"></div>
+          <div class="part-mark" id="r-mark"></div>
+          <h1 id="r-title"></h1>
+          <div class="paper-author" id="r-author"></div>
+          <div class="ornament">✦ ✦ ✦</div>
+          <div class="page-no left-no" id="r-pno-l"></div>
+        </div>
+      </section>
+      <section class="page page-right" id="page-right">
+        <div class="page-inner">
+          <div class="paper-body" id="r-body"></div>
+          <div class="paper-foot">
+            <a class="btn ghost" id="r-link" target="_blank" rel="noopener">전자책 보기 ↗</a>
+            <button class="btn" id="r-next">다음 →</button>
+          </div>
+          <div class="page-no right-no" id="r-pno-r"></div>
+        </div>
+      </section>
+      <div class="spine"></div>
+      <button class="hud-btn ghost reader-close" id="reader-close" aria-label="책 덮기"><svg><use href="#i-close"/></svg></button>
+    </div>
   </div>
 
   <section class="intro" id="intro">
-    <div class="intro-card">
-      <div class="intro-kicker">노원구 상계동 예은교회 · 예은북</div>
-      <h1 id="intro-title"></h1>
-      <p>문 앞에서, 문 안에서, 예배당에서, 그리고 더 깊은 곳으로.<br/>걸어 들어가며 읽는 교회 이야기.</p>
-      <button class="btn big" id="intro-go">지도에서 시작하기</button>
+    <div class="intro-sky"></div>
+    <div class="intro-stage">
+      <div class="cover" id="cover">
+        <div class="cover-front">
+          <div class="cover-badge">33</div>
+          <div class="cover-kicker">예은교회 설립 33주년 글모음</div>
+          <h1 id="intro-title"></h1>
+          <div class="cover-cross"></div>
+          <div class="cover-foot">노원구 상계동 · 134편의 이야기</div>
+        </div>
+        <div class="cover-inside">
+          <p>문 앞에서, 문 안에서, 예배당에서.<br/>걸어 들어가며 읽는 교회 이야기.</p>
+        </div>
+      </div>
+      <div class="cover-pages"></div>
     </div>
+    <button class="btn big" id="intro-go"><svg><use href="#i-book"/></svg> 책을 펼쳐 입장하기</button>
+    <div class="intro-load" id="intro-load"></div>
   </section>
 
   <aside class="editor" id="editor" hidden></aside>
