@@ -375,12 +375,22 @@ window.YEEUN = {
       ],
     },
     exterior: {
-      floor: "out", title: "교회 앞", type: "flat", art: "exterior", image: null,
-      caption: "처음 온 사람은 이 문 앞에서 잠깐 멈춥니다.",
+      floor: "out", title: "교회 앞", type: "flat", art: "exterior", image: "photos/exterior.webp",
+      caption: "골목 끝, 커다란 십자가가 새겨진 건물.",
       hotspots: [
-        { id: "h-ext-1", kind: "group", group: "1-1", x: 24, y: 30 },
-        { id: "h-ext-2", kind: "group", group: "1-2", x: 73, y: 50 },
-        { id: "h-ext-door", kind: "door", to: "lobby", label: "문을 열고 들어가기", x: 50, y: 74 },
+        { id: "h-ext-1", kind: "group", group: "1-1", x: 30, y: 42 },
+        { id: "h-ext-banner", kind: "door", to: "banner", label: "현수막 가까이 보기", x: 50.5, y: 79 },
+        { id: "h-ext-door", kind: "door", to: "lobby", label: "입구로 들어가기", x: 69.5, y: 74 },
+      ],
+    },
+    banner: {
+      floor: "out", title: "33주년 현수막", type: "flat", art: "exterior", image: "photos/banner.webp",
+      caption: "\"오직 하나님의 은혜입니다.\" 설립 33주년.",
+      hotspots: [
+        { id: "h-ban-1", kind: "group", group: "1-2", x: 30, y: 36 },
+        { id: "h-ban-2", kind: "story", story: 145, x: 70, y: 34 },
+        { id: "h-ban-door", kind: "door", to: "lobby", label: "입구로 들어가기", x: 95, y: 52 },
+        { id: "h-ban-back", kind: "door", to: "exterior", label: "물러서서 보기", x: 6, y: 78 },
       ],
     },
 
@@ -400,23 +410,33 @@ window.YEEUN = {
       ],
     },
     sanctuary: {
-      floor: "L", title: "대예배실", type: "flat", art: "sanctuary", image: null,
-      caption: "장의자마다 누군가의 자리가 있습니다.",
+      floor: "L", title: "대예배실", type: "flat", art: "sanctuary", image: "photos/sanctuary.webp",
+      caption: "모두 손을 들고, 같은 찬양을 부릅니다.",
       hotspots: [
-        { id: "h-san-1", kind: "group", group: "3-5", x: 30, y: 69 },
-        { id: "h-san-2", kind: "group", group: "6-4", x: 70, y: 84 },
-        { id: "h-san-pulpit", kind: "door", to: "pulpit", label: "강단 앞으로", x: 50, y: 50 },
-        { id: "h-san-back", kind: "door", to: "lobby", label: "로비로", x: 6, y: 88 },
+        { id: "h-san-1", kind: "group", group: "4-1", x: 47, y: 32 },
+        { id: "h-san-2", kind: "group", group: "3-5", x: 22, y: 82 },
+        { id: "h-san-3", kind: "group", group: "6-4", x: 80, y: 86 },
+        { id: "h-san-pulpit", kind: "door", to: "pulpit", label: "강단 앞으로", x: 50, y: 62 },
+        { id: "h-san-back", kind: "door", to: "lobby", label: "로비로", x: 6, y: 78 },
       ],
     },
     pulpit: {
-      floor: "L", title: "강단 앞", type: "flat", art: "pulpit", image: null,
+      floor: "L", title: "강단 앞", type: "flat", art: "pulpit", image: "photos/pulpit.webp",
       caption: "함께 부르짖던 자리.",
       hotspots: [
-        { id: "h-pul-1", kind: "group", group: "8-1", x: 50, y: 56 },
-        { id: "h-pul-2", kind: "group", group: "8-2", x: 24, y: 40 },
-        { id: "h-pul-3", kind: "group", group: "8-3", x: 78, y: 36 },
-        { id: "h-pul-back", kind: "door", to: "sanctuary", label: "장의자로 돌아가기", x: 6, y: 88 },
+        { id: "h-pul-1", kind: "group", group: "8-1", x: 24, y: 52 },
+        { id: "h-pul-2", kind: "group", group: "8-2", x: 58, y: 46 },
+        { id: "h-pul-sermon", kind: "door", to: "sermon", label: "설교단 앞으로", x: 84, y: 64 },
+        { id: "h-pul-back", kind: "door", to: "sanctuary", label: "장의자로 돌아가기", x: 6, y: 78 },
+      ],
+    },
+    sermon: {
+      floor: "L", title: "설교단", type: "flat", art: "pulpit", image: "photos/sermon.webp",
+      caption: "말씀 앞에, 가장 깊은 자리.",
+      hotspots: [
+        { id: "h-ser-1", kind: "group", group: "8-3", x: 16, y: 34 },
+        { id: "h-ser-2", kind: "story", story: 105, x: 84, y: 46 },
+        { id: "h-ser-back", kind: "door", to: "pulpit", label: "강단 앞으로 물러나기", x: 6, y: 78 },
       ],
     },
 
@@ -447,7 +467,8 @@ window.YEEUN = {
       floor: "B1", title: "성가대실", type: "flat", art: "choir", image: null,
       caption: "가운을 입기 전, 한 번 더 맞춰 보는 화음.",
       hotspots: [
-        { id: "h-cho-1", kind: "group", group: "4-1", x: 50, y: 44 },
+        { id: "h-cho-1", kind: "story", story: 235, x: 44, y: 44 },
+        { id: "h-cho-2", kind: "story", story: 122, x: 82, y: 26 },
         { id: "h-cho-back", kind: "door", to: "hallB1", label: "복도로", x: 6, y: 88 },
       ],
     },
@@ -463,17 +484,18 @@ window.YEEUN = {
     },
     wcB1W: {
       floor: "B1", title: "B1 여자 화장실", type: "flat", art: "restroomW", image: null,
-      caption: "누가 닦았는지 아무도 모르는 곳.",
+      caption: "시크한 얼굴, 따뜻한 손.",
       hotspots: [
-        { id: "h-wcb1w-1", kind: "group", group: "3-1", x: 30, y: 62 },
+        { id: "h-wcb1w-1", kind: "story", story: 69, x: 30, y: 62 },
+        { id: "h-wcb1w-2", kind: "group", group: "3-1", x: 64, y: 30 },
         { id: "h-wcb1w-back", kind: "door", to: "hallB1", label: "복도로", x: 94, y: 88 },
       ],
     },
     wcB1M: {
       floor: "B1", title: "B1 남자 화장실", type: "flat", art: "restroomM", image: null,
-      caption: "\"텅!\" 소리가 나도 웃으며 다시 닦는 곳.",
+      caption: "준비된 손이 쓰이는 때.",
       hotspots: [
-        { id: "h-wcb1m-1", kind: "story", story: 179, x: 30, y: 62 },
+        { id: "h-wcb1m-1", kind: "story", story: 203, x: 30, y: 62 },
         { id: "h-wcb1m-back", kind: "door", to: "hallB1", label: "복도로", x: 94, y: 88 },
       ],
     },
@@ -564,9 +586,9 @@ window.YEEUN = {
     },
     wc2W: {
       floor: "2F", title: "2층 여자 화장실", type: "flat", art: "restroomW", image: null,
-      caption: "시크한 얼굴, 따뜻한 손.",
+      caption: "\"텅!\" 소리가 나도 웃으며 다시 닦는 곳.",
       hotspots: [
-        { id: "h-wc2w-1", kind: "story", story: 69, x: 30, y: 62 },
+        { id: "h-wc2w-1", kind: "story", story: 179, x: 30, y: 62 },
         { id: "h-wc2w-back", kind: "door", to: "hall2", label: "복도로", x: 94, y: 88 },
       ],
     },
