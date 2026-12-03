@@ -4,8 +4,8 @@ import { artSVG, ART_SIZE } from "./art.js";
 /* 상태                                                                 */
 /* ------------------------------------------------------------------ */
 const EDIT = new URLSearchParams(location.search).has("edit");
-const EDIT_KEY = "yeeun-edits-v1";
-const READ_KEY = "yeeun-read-v1";
+const EDIT_KEY = "yeeun-edits-v2";
+const READ_KEY = "yeeun-read-v2";
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 let DATA = clone(window.YEEUN);
@@ -24,12 +24,18 @@ let current = null;   // { id, layer, api }
 let busy = false;
 const trail = [];     // 지나온 장소
 let selected = null;  // 편집 중인 핫스팟
-let placing = null;   // 'story' | 'door'
+let placing = null;   // 'group' | 'door'
 
-const chapterOf = (sceneId) => DATA.chapters.find((c) => c.id === DATA.scenes[sceneId]?.chapter) || DATA.chapters[0];
-const chapterIdx = (chId) => DATA.chapters.findIndex((c) => c.id === chId);
-const scenesOf = (chId) => Object.keys(DATA.scenes).filter((k) => DATA.scenes[k].chapter === chId);
-const sceneOfStory = (sid) => Object.keys(DATA.scenes).find((k) => DATA.scenes[k].hotspots.some((h) => h.kind === "story" && h.story === sid));
+/* 목차 묶음 */
+const GROUPS = {};
+DATA.book.parts.forEach((p, pi) => p.groups.forEach((g) => { GROUPS[g.key] = { ...g, part: p, pi }; }));
+const ALL_IDS = Object.values(GROUPS).flatMap((g) => g.ids);
+const floorOf = (sceneId) => DATA.floors.find((f) => f.id === DATA.scenes[sceneId]?.floor) || null;
+const floorIdx = (sceneId) => { const i = DATA.floors.findIndex((f) => f.id === DATA.scenes[sceneId]?.floor); return i < 0 ? 99 : i; };
+const sceneOfGroup = (key) => Object.keys(DATA.scenes).find((k) => DATA.scenes[k].hotspots.some((h) => h.kind === "group" && h.group === key));
+const storyTitle = (id) => DATA.titles?.[id] || `이야기 #${id}`;
+const storyLink = (id) => DATA.book.storyUrl.replace("{id}", id);
+const groupDone = (g) => g.ids.filter((id) => read.has(String(id))).length;
 
 /* ------------------------------------------------------------------ */
 /* 핫스팟 요소                                                           */
@@ -40,21 +46,25 @@ const BACK_ARROW = `<svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/><
 function hotspotEl(h, i) {
   const n = el("div", `hs hs-${h.kind}`);
   n.dataset.hid = h.id;
-  if (h.kind === "story") {
-    const s = DATA.stories[h.story] || { title: "(없는 이야기: " + h.story + ")" };
-    if (read.has(h.story)) n.classList.add("read");
-    n.innerHTML = `<div class="dot"></div><div class="pin" style="--d:${(i * 0.7) % 4}s">
-      <button class="card" type="button"><span class="bk">${read.has(h.story) ? "✓" : "글"}</span>
-      <span>${esc(s.title)}${s.excerpt ? `<small>${esc(s.excerpt)}</small>` : ""}</span></button>
-      <div class="stem"></div></div>`;
+  if (h.kind === "group") {
+    const g = GROUPS[h.group];
+    if (!g) { n.innerHTML = `<div class="pin"><button class="card" type="button">(없는 묶음: ${esc(h.group)})</button></div>`; }
+    else {
+      const done = groupDone(g);
+      if (done === g.ids.length) n.classList.add("read");
+      n.innerHTML = `<div class="dot"></div><div class="pin" style="--d:${(i * 0.7) % 4}s">
+        <button class="card" type="button"><span class="bk">${done === g.ids.length ? "✓" : g.ids.length}</span>
+        <span><em>${esc(g.part.no)} · ${esc(g.part.title)}</em>${esc(g.title)}<small>${g.ids.length}편${done ? ` · ${done}편 읽음` : ""}</small></span></button>
+        <div class="stem"></div></div>`;
+    }
   } else {
-    const backward = chapterIdx(DATA.scenes[h.to]?.chapter) < chapterIdx(DATA.scenes[current?.id ?? ""]?.chapter ?? "") || /돌아|처음/.test(h.label || "");
+    const backward = /돌아|처음|복도|밖으로|로비로|아래로|안으로/.test(h.label || "");
     n.innerHTML = `<button class="ring" type="button" aria-label="${esc(h.label)}">${backward ? BACK_ARROW : ARROW}</button><div class="label">${esc(h.label || DATA.scenes[h.to]?.title || h.to)}</div>`;
   }
   n.addEventListener("click", (e) => {
     e.stopPropagation();
     if (EDIT) { select(h); return; }
-    if (h.kind === "story") openStory(h.story);
+    if (h.kind === "group") openGroup(h.group);
     else go(h.to, { origin: h });
   });
   return n;
@@ -303,19 +313,19 @@ addEventListener("resize", () => current?.api.layout());
 /* ------------------------------------------------------------------ */
 let captionTimer = 0, hintCount = 0;
 function updateUI() {
-  const sc = DATA.scenes[current.id], ch = chapterOf(current.id);
-  $("where-chapter").textContent = `${ch.no} · ${ch.title}`;
+  const sc = DATA.scenes[current.id], fl = floorOf(current.id);
+  $("where-chapter").textContent = fl ? `${fl.name} · ${fl.desc}` : "건물 밖";
   $("where-title").textContent = sc.title;
   $("btn-back").disabled = !trail.length;
   document.title = `${sc.title} · ${DATA.book.title}`;
 
-  const ci = chapterIdx(ch.id);
   const depth = $("depth");
-  depth.innerHTML = "";
-  DATA.chapters.forEach((c, i) => {
-    const b = el("button", i === ci ? "on" : i < ci ? "past" : "", `<span class="pip"></span><span class="nm">${esc(c.no)} ${esc(c.title)}</span>`);
-    b.title = `${c.no} ${c.title}`;
-    b.onclick = () => { const first = scenesOf(c.id)[0]; if (first && first !== current.id) go(first, { back: i < ci }); };
+  depth.innerHTML = `<div class="elev-title">층</div>`;
+  DATA.floors.forEach((f) => {
+    const on = f.id === sc.floor;
+    const b = el("button", on ? "on" : "", `<span class="pip">${esc(f.name.replace("층", ""))}</span><span class="nm">${esc(f.name)} · ${esc(f.desc)}</span>`);
+    b.title = `${f.name} · ${f.desc}`;
+    b.onclick = () => { if (f.hub !== current.id) go(f.hub, { back: DATA.floors.indexOf(f) > floorIdx(current.id) }); };
     depth.append(b);
   });
 
@@ -334,25 +344,24 @@ function updateUI() {
 const hideHint = () => $("hint").classList.remove("show");
 
 function renderTOC() {
-  const total = Object.keys(DATA.stories).length;
-  const done = Object.keys(DATA.stories).filter((k) => read.has(k)).length;
+  const done = ALL_IDS.filter((id) => read.has(String(id))).length;
   $("book-title").textContent = DATA.book.title;
-  $("progress").textContent = `읽은 이야기 ${done} / ${total}`;
+  $("progress").textContent = `읽은 이야기 ${done} / ${ALL_IDS.length}`;
   const toc = $("toc");
   toc.innerHTML = "";
-  for (const c of DATA.chapters) {
-    const li = el("li", "", `<div class="ch-no">${esc(c.no)}</div><div class="ch-title">${esc(c.title)}</div><div class="ch-desc">${esc(c.desc || "")}</div>`);
-    for (const sid of scenesOf(c.id)) {
-      const sc = DATA.scenes[sid];
-      const pb = el("button", "place" + (current?.id === sid ? " here" : ""), `📍 ${esc(sc.title)}`);
-      pb.onclick = () => (current?.id === sid ? closeDrawer() : go(sid));
-      li.append(pb);
-      for (const h of sc.hotspots.filter((h) => h.kind === "story")) {
-        const s = DATA.stories[h.story]; if (!s) continue;
-        const b = el("button", "story", `<span class="ck">${read.has(h.story) ? "✓" : "·"}</span><span>${esc(s.title)}</span>`);
-        b.onclick = async () => { if (current?.id !== sid) await go(sid); closeDrawer(); setTimeout(() => openStory(h.story), current?.id === sid ? 0 : 700); };
-        li.append(b);
-      }
+  for (const p of DATA.book.parts) {
+    const li = el("li", "", `<div class="ch-no">${esc(p.no)}</div><div class="ch-title">${esc(p.title)}</div><div class="ch-desc">${esc(p.sub || "")}</div>`);
+    for (const g of p.groups) {
+      const sid = sceneOfGroup(g.key);
+      const sc = sid && DATA.scenes[sid], fl = sid && floorOf(sid);
+      const here = current?.id === sid;
+      const b = el("button", "place" + (here ? " here" : ""), `<span class="g-t">${esc(g.title)}<small>${g.ids.length}편${groupDone(g) ? ` · ${groupDone(g)} 읽음` : ""}</small></span><span class="g-loc">📍 ${esc(fl && sc && sc.title !== fl.name && !sc.title.startsWith(fl.name) ? fl.name + " " : "")}${esc(sc ? sc.title : "미배치")}</span>`);
+      b.onclick = async () => {
+        if (!sid) return openGroup(g.key);
+        closeDrawer();
+        if (!here) { await go(sid); setTimeout(() => openGroup(g.key), 650); } else openGroup(g.key);
+      };
+      li.append(b);
     }
     toc.append(li);
   }
@@ -367,13 +376,8 @@ $("btn-back").onclick = goBack;
 /* ------------------------------------------------------------------ */
 /* 이야기 읽기                                                           */
 /* ------------------------------------------------------------------ */
-function renderBody(s) {
-  const body = (s.body || "").trim();
-  if (!body) {
-    return (s.excerpt ? `<blockquote>${esc(s.excerpt)}</blockquote>` : "") +
-      `<div class="pending">원고를 준비하고 있어요. 곧 이 자리에서 읽으실 수 있습니다.${EDIT ? "<br/><b>편집 안내:</b> data.js 의 stories 에서 body(본문) 또는 link(전자책 글 주소)를 채워 주세요." : ""}</div>`;
-  }
-  return body.split(/\n\s*\n/).map((p) => {
+function renderBody(body) {
+  return body.trim().split(/\n\s*\n/).map((p) => {
     p = p.trim();
     if (p.startsWith("## ")) return `<h3>${esc(p.slice(3))}</h3>`;
     if (p.startsWith("> ")) return `<blockquote>${esc(p.slice(2))}</blockquote>`;
@@ -382,30 +386,73 @@ function renderBody(s) {
 }
 
 let openId = null;
-function openStory(sid) {
-  const s = DATA.stories[sid];
-  if (!s) return;
-  openId = sid;
-  const scId = sceneOfStory(sid) || current.id;
-  const ch = chapterOf(scId);
-  $("r-kicker").textContent = ch.title === DATA.scenes[scId].title ? `${ch.no} ${ch.title}` : `${ch.no} ${ch.title} · ${DATA.scenes[scId].title}`;
-  $("r-title").textContent = s.title;
-  $("r-author").textContent = s.author ? `글 · ${s.author}` : "";
-  $("r-body").innerHTML = renderBody(s);
-  const link = s.link || DATA.book.ebook;
-  $("r-link").hidden = !link;
-  if (link) { $("r-link").href = link; $("r-link").textContent = s.link ? "전자책에서 읽기 ↗" : "예은북 전자책 보기 ↗"; }
-  const list = DATA.scenes[scId].hotspots.filter((h) => h.kind === "story").map((h) => h.story);
-  const nextId = list[list.indexOf(sid) + 1];
-  $("r-next").hidden = !nextId;
-  $("r-next").onclick = () => openStory(nextId);
+function showReader() {
   $("reader").classList.add("open");
   $("reader").setAttribute("aria-hidden", "false");
   $("reader").querySelector(".paper").scrollTop = 0;
-  read.add(sid);
-  localStorage.setItem(READ_KEY, JSON.stringify([...read]));
-  if (!EDIT) history.replaceState(null, "", `${location.pathname}${location.search}#${current.id}/${sid}`);
 }
+function markRead(id) {
+  read.add(String(id));
+  localStorage.setItem(READ_KEY, JSON.stringify([...read]));
+}
+
+/* 묶음 펼치기: 이 장소에 놓인 목차 묶음의 글 목록 */
+function openGroup(key) {
+  const g = GROUPS[key];
+  if (!g) return;
+  openId = key;
+  const sid = sceneOfGroup(key), fl = sid && floorOf(sid);
+  $("r-kicker").textContent = `${g.part.no} ${g.part.title}${sid ? ` · 📍 ${fl ? fl.name + " " : ""}${DATA.scenes[sid].title}` : ""}`;
+  $("r-title").textContent = g.title;
+  $("r-author").textContent = `${g.ids.length}편의 이야기`;
+  const body = $("r-body");
+  body.innerHTML = "";
+  const ol = el("ol", "story-list");
+  g.ids.forEach((id, i) => {
+    const li = el("li");
+    const has = DATA.bodies?.[id];
+    const a = el(has ? "button" : "a", "story-item" + (read.has(String(id)) ? " read" : ""), `<span class="no">${i + 1}</span><span class="t">${esc(storyTitle(id))}</span><span class="go">${read.has(String(id)) ? "✓ 읽음" : has ? "읽기" : "읽기 ↗"}</span>`);
+    if (has) a.onclick = () => openStory(id, key);
+    else { a.href = storyLink(id); a.target = "_blank"; a.rel = "noopener"; a.onclick = () => { markRead(id); setTimeout(() => openGroup(key), 300); }; }
+    li.append(a); ol.append(li);
+  });
+  body.append(ol);
+  if (EDIT) body.append(el("div", "pending", "편집 안내: 제목은 data.js 의 titles 에, 본문은 bodies 에 글 번호로 넣으면 여기서 바로 읽을 수 있어요."));
+  $("r-link").hidden = false;
+  $("r-link").href = DATA.book.ebook;
+  $("r-link").textContent = "전자책 전체 보기 ↗";
+  const keys = Object.keys(GROUPS), nextKey = keys[keys.indexOf(key) + 1];
+  $("r-next").hidden = !nextKey;
+  if (nextKey) {
+    $("r-next").textContent = `다음 묶음: ${GROUPS[nextKey].title} →`;
+    $("r-next").onclick = async () => {
+      const ns = sceneOfGroup(nextKey);
+      if (ns && ns !== current.id) { closeStory(); await go(ns); setTimeout(() => openGroup(nextKey), 650); }
+      else openGroup(nextKey);
+    };
+  }
+  showReader();
+  if (!EDIT) history.replaceState(null, "", `${location.pathname}${location.search}#${current.id}/${key}`);
+}
+
+/* 본문이 data.js 에 있는 글은 이 안에서 바로 읽기 */
+function openStory(id, key) {
+  openId = key;
+  const g = GROUPS[key];
+  $("r-kicker").textContent = `${g.part.no} ${g.part.title} · ${g.title}`;
+  $("r-title").textContent = storyTitle(id);
+  $("r-author").textContent = "";
+  $("r-body").innerHTML = renderBody(DATA.bodies[id]);
+  $("r-link").hidden = false;
+  $("r-link").href = storyLink(id);
+  $("r-link").textContent = "전자책에서 보기 ↗";
+  $("r-next").hidden = false;
+  $("r-next").textContent = "← 목록으로";
+  $("r-next").onclick = () => openGroup(key);
+  markRead(id);
+  showReader();
+}
+
 function closeStory() {
   if (!openId) return;
   openId = null;
@@ -443,10 +490,8 @@ function select(h, rerender = true) {
 function addHotspot(kind, p) {
   const sc = DATA.scenes[current.id];
   const h = { id: "h-" + Date.now().toString(36), kind, x: +p.x.toFixed(1), y: +p.y.toFixed(1) };
-  if (kind === "story") {
-    const title = prompt("이야기 제목 (기존 이야기를 연결하려면 비워 두고 나중에 고르세요)", "");
-    if (title) { const sid = "s" + Date.now().toString(36); DATA.stories[sid] = { title, author: "", excerpt: "", body: "", link: "" }; h.story = sid; }
-    else h.story = Object.keys(DATA.stories)[0];
+  if (kind === "group") {
+    h.group = Object.keys(GROUPS).find((k) => !sceneOfGroup(k)) || Object.keys(GROUPS)[0];
   } else {
     h.to = Object.keys(DATA.scenes).find((k) => k !== current.id);
     h.label = DATA.scenes[h.to].title;
@@ -495,7 +540,7 @@ function renderEditor() {
   ed.append(el("h3", "", `장소: ${esc(current.id)}`));
   ed.append(field("제목", sc.title, (v) => { sc.title = v; saveEdits(); $("where-title").textContent = v; renderTOC(); }));
   ed.append(field("내레이션", sc.caption, (v) => { sc.caption = v; saveEdits(); }));
-  ed.append(choice("목차(부)", sc.chapter, DATA.chapters.map((c) => [c.id, `${c.no} ${c.title}`]), (v) => { sc.chapter = v; saveEdits(); updateUI(); }));
+  ed.append(choice("층", sc.floor, [["out", "건물 밖"], ...DATA.floors.map((f) => [f.id, `${f.name} · ${f.desc}`])], (v) => { sc.floor = v; saveEdits(); updateUI(); }));
   ed.append(field("사진 경로 (예: photos/exterior.jpg)", sc.image || "", (v) => { sc.image = v || null; saveEdits(); }));
   ed.append(choice("사진 종류", sc.type || "flat", [["flat", "일반 사진 / 가로 파노라마"], ["pano", "360° 사진 (2:1)"]], (v) => { sc.type = v; saveEdits(); reloadCurrent(); }));
   const r0 = el("div", "row");
@@ -506,13 +551,13 @@ function renderEditor() {
   ed.append(el("hr"));
   ed.append(el("h3", "", "핫스팟"));
   const r1 = el("div", "row");
-  r1.append(button("+ 이야기 핀", () => { placing = "story"; document.body.classList.add("placing"); }, "btn"));
+  r1.append(button("+ 목차 묶음", () => { placing = "group"; document.body.classList.add("placing"); }, "btn"));
   r1.append(button("+ 문(이동)", () => { placing = "door"; document.body.classList.add("placing"); }, "btn"));
   ed.append(r1);
   if (placing) ed.append(el("div", "muted", "👉 화면에서 놓을 위치를 클릭하세요"));
   const list = el("div", "list");
   for (const h of sc.hotspots) {
-    const t = h.kind === "story" ? `📖 ${DATA.stories[h.story]?.title || h.story}` : `🚪 → ${h.label || h.to}`;
+    const t = h.kind === "group" ? `📖 ${GROUPS[h.group]?.part.no ?? ""} ${GROUPS[h.group]?.title || h.group}` : `🚪 → ${h.label || h.to}`;
     const b = button(`${t}  (${h.x}, ${h.y})`, () => select(h), selected === h ? "sel" : "");
     list.append(b);
   }
@@ -521,15 +566,8 @@ function renderEditor() {
   if (selected && sc.hotspots.includes(selected)) {
     const h = selected;
     ed.append(el("hr"));
-    if (h.kind === "story") {
-      const st = DATA.stories[h.story];
-      ed.append(choice("연결된 이야기", h.story, Object.entries(DATA.stories).map(([k, s]) => [k, `${k} · ${s.title}`]), (v) => { h.story = v; refresh(); renderEditor(); }));
-      if (st) {
-        ed.append(field("이야기 제목", st.title, (v) => { st.title = v; refresh(); }));
-        ed.append(field("글쓴이", st.author, (v) => { st.author = v; saveEdits(); }));
-        ed.append(field("한 줄 미리보기", st.excerpt, (v) => { st.excerpt = v; refresh(); }));
-        ed.append(field("전자책 글 주소(link)", st.link, (v) => { st.link = v; saveEdits(); }));
-      }
+    if (h.kind === "group") {
+      ed.append(choice("목차 묶음", h.group, Object.entries(GROUPS).map(([k, g]) => [k, `${g.part.no} · ${g.title}${sceneOfGroup(k) && sceneOfGroup(k) !== current.id ? " (다른 장소에 있음)" : ""}`]), (v) => { h.group = v; refresh(); renderEditor(); }));
     } else {
       ed.append(choice("이동할 장소", h.to, Object.entries(DATA.scenes).map(([k, s]) => [k, `${k} · ${s.title}`]), (v) => { h.to = v; refresh(); }));
       ed.append(field("문 이름", h.label, (v) => { h.label = v; refresh(); }));
@@ -537,11 +575,13 @@ function renderEditor() {
     ed.append(field("x (%)", h.x, (v) => { h.x = v; refresh(); }, "number"));
     ed.append(field("y (%)", h.y, (v) => { h.y = v; refresh(); }, "number"));
     const r2 = el("div", "row");
-    r2.append(button(h.kind === "story" ? "읽어 보기" : "이동해 보기", () => (h.kind === "story" ? openStory(h.story) : go(h.to, { origin: h })), "btn ghost"));
+    r2.append(button(h.kind === "group" ? "펼쳐 보기" : "이동해 보기", () => (h.kind === "group" ? openGroup(h.group) : go(h.to, { origin: h })), "btn ghost"));
     r2.append(button("삭제", () => { if (confirm("이 핫스팟을 지울까요?")) { sc.hotspots.splice(sc.hotspots.indexOf(h), 1); selected = null; refresh(); renderEditor(); } }, "btn ghost"));
     ed.append(r2);
   }
 
+  const unplaced = Object.keys(GROUPS).filter((k) => !sceneOfGroup(k));
+  if (unplaced.length) { ed.append(el("hr")); ed.append(el("div", "muted", `아직 어느 장소에도 없는 묶음: ${unplaced.map((k) => esc(GROUPS[k].title)).join(", ")}`)); }
   ed.append(el("hr"));
   const r3 = el("div", "row");
   r3.append(button("data.js 내보내기", exportData, "btn"));
@@ -589,7 +629,11 @@ const first = DATA.scenes[hashScene] ? hashScene : DATA.start;
 go(first, { instant: true, push: false }).then(() => {
   if (hashScene && DATA.scenes[hashScene] || EDIT) {
     $("intro").classList.add("hide");
-    if (hashStory && DATA.stories[hashStory]) openStory(hashStory);
+    if (hashStory && GROUPS[hashStory]) openGroup(hashStory);
   }
 });
 $("intro-go").onclick = () => $("intro").classList.add("hide");
+addEventListener("hashchange", () => {
+  const [sc, grp] = decodeURIComponent(location.hash.slice(1)).split("/");
+  if (DATA.scenes[sc] && sc !== current?.id) go(sc, { instant: true }).then(() => { if (grp && GROUPS[grp]) openGroup(grp); });
+});

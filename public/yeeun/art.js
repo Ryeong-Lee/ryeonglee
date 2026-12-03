@@ -2,6 +2,7 @@
    모든 그림은 1600 × 900 좌표계입니다. (핫스팟 % 좌표와 같은 기준) */
 
 const W = 1600, H = 900;
+export const DOOR_LOG = [];
 
 const DEFS = `
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd6ea"/><stop offset="1" stop-color="#f4e9d8"/></linearGradient>
@@ -38,9 +39,10 @@ function sideDoor(side, xa, xb, r, fill = "url(#wood)", label = "", room = { x1:
   const [ta, ba] = edge(xa), [tb, bb] = edge(xb);
   const da = ba - (ba - ta) * r, db = bb - (bb - tb) * r;
   const mx = (xa + xb) / 2, my = (da + db) / 2;
+  DOOR_LOG.push({ label, x: +(mx / 16).toFixed(1), y: +(((da + db + ba + bb) / 4) / 9).toFixed(1) });
   return `<polygon points="${xa},${da} ${xb},${db} ${xb},${bb} ${xa},${ba}" fill="${fill}" stroke="#5d3f28" stroke-width="6"/>
     <circle cx="${side === "L" ? xb - 18 : xa + 18}" cy="${(bb + db) / 2 + 30}" r="7" fill="#e8c873"/>
-    ${label ? `<rect x="${mx - 70}" y="${my - 62}" width="140" height="40" rx="8" fill="#fffaf0" stroke="#5d3f28" stroke-width="3"/><text x="${mx}" y="${my - 34}" text-anchor="middle" font-size="24" font-weight="700" fill="#5d3f28" font-family="Pretendard, sans-serif">${label}</text>` : ""}`;
+    ${label ? `<rect x="${mx - Math.max(70, label.length * 12 + 14)}" y="${my - 62}" width="${Math.max(140, label.length * 24 + 28)}" height="40" rx="8" fill="#fffaf0" stroke="#5d3f28" stroke-width="3"/><text x="${mx}" y="${my - 34}" text-anchor="middle" font-size="24" font-weight="700" fill="#5d3f28" font-family="Pretendard, sans-serif">${label}</text>` : ""}`;
 }
 
 function sign(x, y, text, w = 180, size = 26, fill = "#fffaf0", color = "#5d3f28") {
@@ -53,6 +55,23 @@ function cross(x, y, s = 1, c = "#7a5233") {
 
 function person(x, y, s = 1, c = "#4b3a2e") {
   return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cx="0" cy="-150" r="24"/><path d="M-34 -118Q0 -132 34 -118L40 -20H-40Z"/><rect x="-30" y="-24" width="22" height="24"/><rect x="8" y="-24" width="22" height="24"/></g>`;
+}
+
+
+/* 복도: 양옆 문 + 뒷벽(화장실/계단) */
+function corridor({ left = [], right = [], back = "wc", stairs = "", wall = "#efe6d6" }) {
+  const R = { x1: 640, y1: 270, x2: 960, y2: 560 };
+  const L = [[70, 210], [300, 420]], Rr = [[1390, 1530], [1180, 1300]];
+  return wrap(`
+    ${room({ ...R, wall, side: "#e4d8c3", floor: "#bfb3a0" })}
+    ${left.map((t, i) => sideDoor("L", L[i][0], L[i][1], 0.62, "url(#wood)", t, R)).join("")}
+    ${right.map((t, i) => sideDoor("R", Rr[i][0], Rr[i][1], 0.62, "url(#wood)", t, R)).join("")}
+    ${back === "wc" ? `<rect x="680" y="370" width="110" height="190" fill="#a9c0c7" stroke="#5c7680" stroke-width="5"/><rect x="810" y="370" width="110" height="190" fill="#e6b8b3" stroke="#8c5a55" stroke-width="5"/>
+      <text x="735" y="460" text-anchor="middle" font-size="40" fill="#3e5872" font-family="Pretendard, sans-serif">♂</text><text x="865" y="460" text-anchor="middle" font-size="40" fill="#8c3a35" font-family="Pretendard, sans-serif">♀</text>` : ""}
+    ${sign(800, 330, "화장실", 140, 22)}
+    ${stairs ? sign(800, 620, stairs, 220, 22, "#2f241b", "#fffaf0") : ""}
+    <path d="M760 560L560 900M840 560L1040 900" stroke="#a89a85" stroke-width="3" opacity=".5"/>
+  `);
 }
 
 const ART = {
@@ -119,55 +138,199 @@ const ART = {
     `);
   },
 
-  /* ---------- 1부: 현관 ---------- */
-  entrance() {
-    return wrap(`
-      ${room({ x1: 540, y1: 220, x2: 1060, y2: 620, wall: "#f0e6d4" })}
-      <!-- 로비로 가는 유리문 -->
-      <rect x="660" y="290" width="280" height="330" fill="#6b4630"/>
-      <rect x="672" y="302" width="124" height="318" fill="url(#glass)"/><rect x="804" y="302" width="124" height="318" fill="url(#glass)"/>
-      <ellipse cx="800" cy="420" rx="200" ry="160" fill="url(#glow)" opacity=".6"/>
-      ${sign(800, 262, "환영합니다", 220)}
-      <!-- 신발장 -->
-      <polygon points="80,330 360,375 360,700 80,800" fill="#c49a6c" stroke="#8a6342" stroke-width="5"/>
-      ${[0, 1, 2, 3].map((i) => `<path d="M80 ${410 + i * 95}L360 ${440 + i * 66}" stroke="#8a6342" stroke-width="5"/>`).join("")}
-      ${[0, 1, 2].map((i) => `<ellipse cx="${150 + i * 70}" cy="${470 + i * -6}" rx="26" ry="12" fill="#3d3d40"/><ellipse cx="${170 + i * 70}" cy="${560 - i * 10}" rx="26" ry="12" fill="#7c5c48"/>`).join("")}
-      <!-- 게시판 -->
-      <polygon points="1200,300 1480,250 1480,520 1200,520" fill="#c8a57e" stroke="#7a5233" stroke-width="6"/>
-      <rect x="1230" y="320" width="90" height="110" fill="#fffdf6" transform="skewY(-8)"/>
-      <rect x="1340" y="300" width="110" height="80" fill="#f8e7b4" transform="skewY(-8)"/>
-      <!-- 매트, 우산꽂이 -->
-      <polygon points="620,700 980,700 1040,820 560,820" fill="#a7433b"/>
-      <rect x="430" y="610" width="70" height="110" rx="10" fill="#6c7d8c"/><path d="M450 610L440 520M470 610L480 530" stroke="#3a3f46" stroke-width="8"/>
-    `);
-  },
-
-  /* ---------- 2부: 로비 ---------- */
+  /* ---------- 로비층: 로비 (위로 뚫린 층고) ---------- */
   lobby() {
+    const R = { x1: 560, y1: 300, x2: 1040, y2: 620 };
     return wrap(`
-      ${room({ wall: "#f3e7d3" })}
-      <!-- 예배당 큰 문 -->
-      <rect x="650" y="300" width="300" height="300" fill="#5d3f28"/>
-      <rect x="664" y="314" width="132" height="286" fill="url(#wood)"/><rect x="804" y="314" width="132" height="286" fill="url(#wood)"/>
-      <circle cx="785" cy="460" r="8" fill="#e8c873"/><circle cx="815" cy="460" r="8" fill="#e8c873"/>
-      ${sign(800, 272, "예배당", 160)}
-      ${sideDoor("L", 190, 330, 0.62, "url(#wood)", "식당")}
-      ${sideDoor("R", 1270, 1410, 0.62, "#dfe7ea", "화장실")}
-      <!-- 커피 테이블 -->
-      <polygon points="470,640 900,640 960,720 410,720" fill="#8a6342"/>
-      <rect x="430" y="720" width="20" height="120" fill="#6d4c32"/><rect x="920" y="720" width="20" height="120" fill="#6d4c32"/>
-      <rect x="520" y="580" width="60" height="70" rx="8" fill="#3d3d40"/><rect x="530" y="560" width="40" height="22" fill="#55555a"/>
-      ${[0, 1, 2, 3].map((i) => `<rect x="${620 + i * 46}" y="616" width="30" height="34" rx="4" fill="#fffaf0" stroke="#c9b89c" stroke-width="2"/>`).join("")}
-      <rect x="820" y="612" width="90" height="34" fill="#fffdf6" stroke="#c9b89c" stroke-width="2"/>
-      <!-- 소파 -->
-      <path d="M1040 700h330v120h-330z" fill="#7d8f74"/><path d="M1030 640h350v80h-350z" fill="#8fa385"/>
-      <!-- 주보함 -->
-      <rect x="980" y="330" width="80" height="140" fill="#c49a6c"/><rect x="992" y="350" width="56" height="30" fill="#fffaf0"/><rect x="992" y="400" width="56" height="30" fill="#fffaf0"/>
+      ${room({ ...R, wall: "#f3e7d3", ceil: "#dfe8ee" })}
+      <!-- 뚫린 천장: 위층 난간들이 보임 -->
+      <polygon points="180,0 1420,0 1040,${R.y1} 560,${R.y1}" fill="#cfdde6"/>
+      ${[0, 1, 2].map((i) => { const t = 0.25 + i * 0.25, xl = 180 + (560 - 180) * t, xr = 1420 - (1420 - 1040) * t, y = 300 * t; return `<path d="M${xl} ${y}H${xr}" stroke="#8a7a68" stroke-width="${8 - i * 2}"/><path d="M${xl} ${y + 30 - i * 6}H${xr}" stroke="#b8aa96" stroke-width="3" stroke-dasharray="6 18"/>`; }).join("")}
+      <ellipse cx="800" cy="40" rx="260" ry="70" fill="#fff" opacity=".7"/>
+      <!-- 대예배실 문 -->
+      <rect x="650" y="370" width="300" height="250" fill="#5d3f28"/>
+      <rect x="664" y="384" width="132" height="236" fill="url(#wood)"/><rect x="804" y="384" width="132" height="236" fill="url(#wood)"/>
+      <circle cx="785" cy="500" r="8" fill="#e8c873"/><circle cx="815" cy="500" r="8" fill="#e8c873"/>
+      ${sign(800, 345, "대예배실", 180)}
+      <!-- 헌금봉투대 -->
+      <polygon points="150,420 360,445 360,700 150,740" fill="#c49a6c" stroke="#8a6342" stroke-width="5"/>
+      ${[0, 1, 2, 3].map((r) => [0, 1, 2].map((c) => `<rect x="${170 + c * 62}" y="${465 + r * 58 + c * 6}" width="48" height="40" fill="#fffaf0" stroke="#bfae8e" stroke-width="2"/>`).join("")).join("")}
+      ${sign(255, 400, "헌금봉투", 150, 22)}
+      <!-- 계단 -->
+      ${[...Array(7)].map((_, i) => `<polygon points="${1180 + i * 30},${640 - i * 50} ${1600},${600 - i * 60} ${1600},${640 - i * 60} ${1180 + i * 30},${680 - i * 50}" fill="${i % 2 ? "#d9cbb3" : "#e6dac6"}"/>`).join("")}
+      ${sign(1420, 230, "↑ 1층  ↓ B1", 200, 22)}
+      <!-- 벤치 -->
+      <rect x="430" y="690" width="420" height="40" rx="8" fill="url(#wood)"/><rect x="430" y="640" width="420" height="22" rx="8" fill="#8a6342"/>
+      <rect x="450" y="730" width="18" height="80" fill="#6d4c32"/><rect x="812" y="730" width="18" height="80" fill="#6d4c32"/>
     `);
   },
 
-  /* ---------- 2부: 식당·주방 ---------- */
-  kitchen() {
+  /* ---------- 공통 복도 ---------- */
+  hallB1() { return corridor({ title: "B1", left: ["소예배실", "성가대실"], right: ["다목적실 A", "다목적실 B"], back: "wc", stairs: "↑ 로비" }); },
+  hall2() { return corridor({ title: "2층", left: ["원로목사님 목양실", "담임목사님 목양실"], right: ["문서실", "회의실"], back: "wc", stairs: "↑ 3층  ↓ 1층", wall: "#f1ebe0" }); },
+
+  /* ---------- B1: 소예배실 ---------- */
+  chapelB1() {
+    const chairs = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+      const t = r / 3, w = 50 + 40 * t, y = 640 + r * 70, x = 800 + (c - 2.5) * (w + 30 + 30 * t);
+      chairs.push(`<rect x="${x - w / 2}" y="${y - w}" width="${w}" height="${w * 0.6}" rx="6" fill="#4f6d8c"/><rect x="${x - w / 2}" y="${y - w * 0.45}" width="${w}" height="${w * 0.2}" fill="#3e5872"/>`);
+    }
+    return wrap(`
+      ${room({ x1: 500, y1: 230, x2: 1100, y2: 580, wall: "#f5efe3", side: "#e8dfcf", floor: "#c7b9a3" })}
+      ${cross(800, 340, 0.7, "#8a6342")}
+      <rect x="740" y="460" width="120" height="110" fill="url(#wood)"/>
+      <!-- 아이들 그림, 달란트판 -->
+      ${[0, 1, 2, 3].map((i) => `<rect x="${90 + i * 90}" y="${230 + i * 22}" width="70" height="80" fill="${["#ffe6a8", "#cfe3c3", "#f6cfc8", "#cde0f0"][i]}" stroke="#fff" stroke-width="5" transform="skewY(8)"/>`).join("")}
+      <polygon points="1200,260 1460,220 1460,440 1200,460" fill="#fffdf6" stroke="#7a5233" stroke-width="5"/>
+      <text x="1330" y="300" text-anchor="middle" font-size="26" font-weight="800" fill="#b5533c" font-family="Pretendard, sans-serif">달란트 ★</text>
+      ${[0, 1, 2].map((i) => `<text x="1240" y="${350 + i * 34}" font-size="22" fill="#e8b84a" font-family="Pretendard, sans-serif">${"★".repeat(5 - i)}</text>`).join("")}
+      ${chairs.join("")}
+    `);
+  },
+
+  /* ---------- B1: 성가대실 ---------- */
+  choir() {
+    return wrap(`
+      ${room({ x1: 520, y1: 230, x2: 1080, y2: 590, wall: "#efe4d2", floor: "#b89a78" })}
+      <!-- 가운 걸이 -->
+      <rect x="560" y="290" width="480" height="8" fill="#6d4c32"/>
+      ${[...Array(9)].map((_, i) => `<path d="M${590 + i * 52} 298l-20 200h44z" fill="${i % 2 ? "#7a2f2b" : "#8e3a35"}"/>`).join("")}
+      <!-- 피아노 -->
+      <rect x="120" y="470" width="300" height="190" fill="#2f2b29"/><rect x="120" y="470" width="300" height="20" fill="#f5f2ea"/>
+      ${[...Array(14)].map((_, i) => `<rect x="${126 + i * 21}" y="470" width="10" height="12" fill="#2f2b29"/>`).join("")}
+      <!-- 보면대 -->
+      ${[0, 1, 2, 3].map((i) => `<path d="M${600 + i * 140} 600v180" stroke="#55595e" stroke-width="8"/><polygon points="${560 + i * 140},560 ${640 + i * 140},560 ${650 + i * 140},610 ${550 + i * 140},610" fill="#3a3f46"/><rect x="${570 + i * 140}" y="555" width="60" height="44" fill="#fffaf0"/>`).join("")}
+      <!-- 악보장 -->
+      <polygon points="1200,250 1480,210 1480,700 1200,660" fill="#c49a6c" stroke="#8a6342" stroke-width="5"/>
+      ${[0, 1, 2, 3].map((r) => `<path d="M1200 ${330 + r * 90}L1480 ${300 + r * 95}" stroke="#8a6342" stroke-width="5"/>${[...Array(8)].map((_, c) => `<rect x="${1215 + c * 32}" y="${280 + r * 90 - c * 3}" width="22" height="46" fill="${["#e9d8b8", "#d8c49e", "#f2e6cc"][c % 3]}"/>`).join("")}`).join("")}
+      ${[...Array(5)].map((_, i) => `<text x="${400 + i * 180}" y="${180 + (i % 2) * 30}" font-size="44" fill="#b5533c" opacity=".35" font-family="serif">♪</text>`).join("")}
+    `);
+  },
+
+  /* ---------- B1: 다목적실 A·B ---------- */
+  multi() {
+    return wrap(`
+      ${room({ x1: 440, y1: 230, x2: 1160, y2: 590, wall: "#f2ede4", side: "#e4ddd0", floor: "#b7c2b0" })}
+      <!-- 현수막 -->
+      <rect x="520" y="260" width="560" height="70" fill="#fffdf6" stroke="#b5533c" stroke-width="4"/>
+      <text x="800" y="306" text-anchor="middle" font-size="32" font-weight="800" fill="#b5533c" font-family="Pretendard, sans-serif">여름 수련회 · 당진 수양관</text>
+      <!-- 사진 벽 -->
+      ${[...Array(8)].map((_, i) => `<rect x="${520 + (i % 4) * 140}" y="${360 + Math.floor(i / 4) * 100}" width="110" height="80" fill="${["#cfe3c3", "#f6dcc0", "#cde0f0", "#f2d1cb"][i % 4]}" stroke="#fff" stroke-width="6"/>`).join("")}
+      <!-- 접이식 테이블, 감자 상자, 공 -->
+      ${[0, 1, 2].map((i) => `<rect x="${110 + i * 26}" y="${330 + i * 30}" width="30" height="380" rx="6" fill="#8a7a68"/>`).join("")}
+      <rect x="1220" y="620" width="160" height="110" fill="#b08558"/><text x="1300" y="690" text-anchor="middle" font-size="26" font-weight="800" fill="#fffaf0" font-family="Pretendard, sans-serif">감자</text>
+      ${[0, 1, 2].map((i) => `<ellipse cx="${1240 + i * 50}" cy="615" rx="26" ry="18" fill="#c9a26b"/>`).join("")}
+      <circle cx="1460" cy="760" r="52" fill="#e7854f"/><path d="M1410 760h100M1460 708v104" stroke="#b5533c" stroke-width="4"/>
+      <!-- 운동화 -->
+      <path d="M380 800q40-40 90-10l40 10v30h-130z" fill="#4f86a8"/><path d="M520 820q40-40 90-10l40 10v30h-130z" fill="#4f86a8"/>
+    `);
+  },
+
+  /* ---------- 1층: 자판기 / 주차장 출구 ---------- */
+  floor1() {
+    return wrap(`
+      ${room({ x1: 520, y1: 240, x2: 1080, y2: 600, wall: "#ece4d6" })}
+      <!-- 주차장으로 나가는 유리문 -->
+      <rect x="640" y="300" width="320" height="300" fill="#6b4630"/>
+      <rect x="652" y="312" width="146" height="288" fill="url(#sky)"/><rect x="806" y="312" width="146" height="288" fill="url(#sky)"/>
+      <rect x="652" y="520" width="300" height="80" fill="#9a9a96"/>
+      <rect x="690" y="500" width="90" height="40" rx="12" fill="#5c7680"/><rect x="840" y="505" width="90" height="36" rx="12" fill="#b5533c"/>
+      <ellipse cx="800" cy="440" rx="240" ry="190" fill="url(#glow)" opacity=".7"/>
+      ${sign(800, 272, "주차장 →", 170)}
+      <!-- 자판기 두 대 -->
+      ${[0, 1].map((i) => `<g transform="translate(${110 + i * 190} ${300 + i * 30})"><rect width="170" height="${430 - i * 40}" rx="10" fill="${i ? "#3e6e8c" : "#b5533c"}"/><rect x="16" y="20" width="138" height="${200 - i * 20}" fill="#e9f3f6"/>${[...Array(8)].map((_, k) => `<rect x="${26 + (k % 4) * 32}" y="${32 + Math.floor(k / 4) * 70}" width="22" height="50" rx="6" fill="${["#f2c14e", "#e2574c", "#7fb069", "#5b8fd1"][k % 4]}"/>`).join("")}<rect x="40" y="${300 - i * 30}" width="90" height="40" fill="#2f2b29"/></g>`).join("")}
+      <!-- 계단 -->
+      ${[...Array(7)].map((_, i) => `<polygon points="${1180 + i * 30},${640 - i * 50} ${1600},${600 - i * 60} ${1600},${640 - i * 60} ${1180 + i * 30},${680 - i * 50}" fill="${i % 2 ? "#d9cbb3" : "#e6dac6"}"/>`).join("")}
+      ${sign(1420, 230, "↑ 2층  ↓ 로비", 220, 22)}
+      <rect x="430" y="700" width="70" height="90" rx="8" fill="#7d8f74"/>
+    `);
+  },
+
+  /* ---------- 1층 밖: 주차장 ---------- */
+  parking() {
+    const car = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-120" y="-60" width="240" height="70" rx="22" fill="${c}"/><path d="M-80 -60l30 -50h100l30 50z" fill="${c}"/><path d="M-66 -62l24 -38h84l24 38z" fill="#cfe2ea"/><circle cx="-70" cy="12" r="26" fill="#2f2b29"/><circle cx="70" cy="12" r="26" fill="#2f2b29"/></g>`;
+    return wrap(`
+      <rect width="${W}" height="${H}" fill="url(#sky)"/>
+      <rect x="0" y="120" width="560" height="480" fill="url(#brick)"/><rect x="0" y="110" width="560" height="16" fill="#8f5a43"/>
+      ${[0, 1, 2].map((r) => [0, 1, 2].map((c) => `<rect x="${50 + c * 170}" y="${160 + r * 120}" width="110" height="70" fill="url(#glass)" stroke="#f3ece0" stroke-width="6"/>`).join("")).join("")}
+      <rect x="380" y="470" width="140" height="130" fill="#6b4630"/><rect x="392" y="482" width="116" height="118" fill="url(#glass)"/>
+      <rect x="1100" y="260" width="500" height="340" fill="#d9dde3"/>${[...Array(7)].map((_, i) => `<rect x="1120" y="${280 + i * 44}" width="460" height="14" fill="#c6ccd5"/>`).join("")}
+      <polygon points="0,600 ${W},600 ${W},${H} 0,${H}" fill="#8f918d"/>
+      ${[0, 1, 2, 3, 4].map((i) => `<path d="M${200 + i * 300} 600L${60 + i * 360} ${H}" stroke="#f0f0ec" stroke-width="8"/>`).join("")}
+      ${car(520, 700, 1, "#e9e6df")}${car(860, 690, 0.95, "#3e5872")}${car(1240, 710, 1.05, "#9c3f39")}
+      ${sign(450, 440, "예은교회", 160, 24)}
+      ${person(760, 780, 0.7, "#5a4a3d")}${person(820, 790, 0.6, "#7a6a5d")}
+    `);
+  },
+
+  /* ---------- 2층: 목양실 ---------- */
+  office() {
+    return wrap(`
+      ${room({ x1: 520, y1: 230, x2: 1080, y2: 590, wall: "#efe6d6", floor: "#9c8466" })}
+      <rect x="640" y="270" width="320" height="200" fill="url(#sky)" stroke="#6d4c32" stroke-width="10"/><path d="M800 270v200" stroke="#6d4c32" stroke-width="8"/>
+      <!-- 책장 -->
+      <polygon points="60,180 400,250 400,720 60,800" fill="#8a6342"/>
+      ${[0, 1, 2, 3].map((r) => `<path d="M60 ${300 + r * 120}L400 ${340 + r * 92}" stroke="#5d3f28" stroke-width="6"/>${[...Array(10)].map((_, c) => `<rect x="${78 + c * 31}" y="${235 + r * 120 + c * 6 - (r ? 0 : 0)}" width="22" height="${58 - (c % 3) * 8}" fill="${["#7a2f2b", "#3e5872", "#c9a26b", "#4f6d4f"][c % 4]}"/>`).join("")}`).join("")}
+      <!-- 책상 -->
+      <polygon points="560,600 1040,600 1120,700 480,700" fill="url(#wood)" stroke="#5d3f28" stroke-width="4"/>
+      <rect x="500" y="700" width="600" height="120" fill="#7a5233"/>
+      <path d="M700 590Q750 570 800 586Q850 570 900 590L900 600Q850 582 800 598Q750 582 700 600Z" fill="#fffaf0"/>
+      <!-- 소파 -->
+      <path d="M1180 640h360v140h-360z" fill="#7d8f74"/><path d="M1170 580h380v80h-380z" fill="#8fa385"/>
+      <rect x="1290" y="560" width="50" height="40" rx="8" fill="#fffaf0"/>
+    `);
+  },
+
+  /* ---------- 2층: 문서실 ---------- */
+  archive() {
+    const shelf = (x, h) => `<rect x="${x}" y="${600 - h}" width="150" height="${h}" fill="#b0a38f"/>${[...Array(Math.floor(h / 70))].map((_, r) => `<rect x="${x}" y="${600 - h + r * 70 + 62}" width="150" height="8" fill="#8a7a68"/>${[...Array(6)].map((_, c) => `<rect x="${x + 8 + c * 23}" y="${600 - h + r * 70 + 10}" width="18" height="52" fill="${["#3e5872", "#9c3f39", "#e8d6a8", "#4f6d4f", "#c98a6b", "#55595e"][(c + r) % 6]}"/>`).join("")}`).join("")}`;
+    return wrap(`
+      ${room({ x1: 470, y1: 210, x2: 1130, y2: 600, wall: "#ece6db", side: "#ddd5c6", floor: "#b5ab9a" })}
+      ${shelf(490, 380)}${shelf(660, 380)}${shelf(830, 380)}${shelf(1000 - 20 + 10, 380)}
+      <!-- 서류함 -->
+      <rect x="120" y="440" width="220" height="360" fill="#8d9599"/>${[0, 1, 2, 3].map((i) => `<rect x="134" y="${456 + i * 86}" width="192" height="72" fill="#a9b0b5"/><rect x="210" y="${486 + i * 86}" width="40" height="10" fill="#55595e"/>`).join("")}
+      <!-- 앨범 -->
+      <polygon points="600,700 1000,700 1080,820 520,820" fill="url(#wood)"/>
+      <rect x="660" y="660" width="260" height="70" fill="#7a2f2b" transform="skewX(-12)"/><rect x="700" y="672" width="180" height="46" fill="#e8d6a8" transform="skewX(-12)"/>
+      <text x="770" y="704" text-anchor="middle" font-size="18" font-weight="700" fill="#7a2f2b" font-family="Pretendard, sans-serif" transform="skewX(-12)">예은 30년</text>
+    `);
+  },
+
+  /* ---------- 2층: 회의실 ---------- */
+  meeting() {
+    return wrap(`
+      ${room({ x1: 480, y1: 220, x2: 1120, y2: 580, wall: "#eef0ee", side: "#e0e4e1", floor: "#a9a59a" })}
+      <rect x="600" y="270" width="400" height="220" fill="#fff" stroke="#9aa5ab" stroke-width="8"/>
+      <path d="M640 320h220M640 360h300M640 400h180" stroke="#5b8fd1" stroke-width="6" stroke-linecap="round"/>
+      <path d="M880 430l40 -40 30 20" stroke="#e2574c" stroke-width="6" fill="none"/>
+      <polygon points="640,600 960,600 1180,880 420,880" fill="url(#wood)" stroke="#5d3f28" stroke-width="5"/>
+      ${[0, 1, 2].map((i) => `<rect x="${420 - i * 80}" y="${620 + i * 80}" width="70" height="110" rx="10" fill="#3a3f46"/><rect x="${1110 + i * 80}" y="${620 + i * 80}" width="70" height="110" rx="10" fill="#3a3f46"/>`).join("")}
+      ${[0, 1, 2].map((i) => `<rect x="${700 + i * 70}" y="${660 + i * 50}" width="60" height="40" fill="#fffaf0" transform="rotate(${i * 8 - 8} ${730 + i * 70} ${680 + i * 50})"/>`).join("")}
+    `);
+  },
+
+  /* ---------- 4층: 옥상 ---------- */
+  rooftop() {
+    return wrap(`
+      <rect width="${W}" height="${H}" fill="url(#dawn)"/>
+      <circle cx="1180" cy="430" r="70" fill="#ffe3a3" opacity=".9"/>
+      <path d="M0 470L200 360 360 420 560 300 760 420 900 380 1100 460 1300 360 1600 450V560H0Z" fill="#5d6b7a" opacity=".7"/>
+      ${[...Array(12)].map((_, i) => `<rect x="${i * 140}" y="${470 - (i % 3) * 40}" width="100" height="${140 + (i % 3) * 40}" fill="#7d8593"/>`).join("")}
+      <rect x="0" y="600" width="${W}" height="300" fill="#b7aa98"/>
+      <path d="M0 600H${W}" stroke="#6d6258" stroke-width="10"/>
+      ${[...Array(33)].map((_, i) => `<path d="M${i * 50} 540V600" stroke="#6d6258" stroke-width="6"/>`).join("")}<path d="M0 540H${W}" stroke="#6d6258" stroke-width="8"/>
+      <!-- 아래로 뚫린 층고 (로비가 내려다보임) -->
+      <polygon points="560,700 1040,700 1120,860 480,860" fill="#4a3b2e"/>
+      <polygon points="600,720 1000,720 1060,840 540,840" fill="#c9b28d"/>
+      <rect x="700" y="760" width="200" height="40" fill="#8a6342"/>
+      <path d="M480 700H1120" stroke="#ddd" stroke-width="8"/>
+      ${person(300, 720, 0.6, "#4b3a2e")}${person(360, 726, 0.55, "#5a4a3d")}${person(1380, 730, 0.6, "#4b3a2e")}
+    `);
+  },
+
+  /* ---------- 3층: 식당 ---------- */
+  dining() {
     return wrap(`
       ${room({ wall: "#f4ecdf", floor: "#d9cfbf" })}
       <!-- 주방 카운터 -->
@@ -177,7 +340,7 @@ const ART = {
       ${[0, 1, 2, 3, 4].map((i) => `<ellipse cx="${880 + i * 32}" cy="${394}" rx="12" ry="30" fill="#fffaf0" stroke="#c9b89c" stroke-width="2"/>`).join("")}
       <!-- 당번표 -->
       <rect x="1100" y="190" width="270" height="200" fill="#fffdf6" stroke="#7a5233" stroke-width="5" transform="skewY(-6)"/>
-      <text x="1235" y="250" text-anchor="middle" font-size="26" font-weight="700" fill="#7a5233" font-family="Pretendard, sans-serif" transform="skewY(-6)">설거지 당번</text>
+      <text x="1235" y="250" text-anchor="middle" font-size="26" font-weight="700" fill="#7a5233" font-family="Pretendard, sans-serif" transform="skewY(-6)">오늘의 식탁</text>
       ${[0, 1, 2, 3].map((i) => `<rect x="1130" y="${275 + i * 26}" width="${150 + (i % 2) * 50}" height="10" fill="#e3d4bd" transform="skewY(-6)"/>`).join("")}
       <!-- 긴 식탁 -->
       <polygon points="560,640 1040,640 1260,880 340,880" fill="#b98e62" stroke="#8a6342" stroke-width="5"/>
@@ -233,8 +396,6 @@ const ART = {
       <rect x="760" y="400" width="80" height="80" fill="url(#wood)" stroke="#5d3f28" stroke-width="4"/>
       <!-- 피아노 -->
       <rect x="520" y="390" width="120" height="80" fill="#2f2b29"/><rect x="520" y="390" width="120" height="12" fill="#f5f2ea"/>
-      <!-- 기도실 문 -->
-      ${sideDoor("R", 1330, 1420, 0.55, "url(#wood)", "기도실", { x1, y1, x2, y2 })}
       ${pews.join("")}
     `);
   },
@@ -260,41 +421,6 @@ const ART = {
     `);
   },
 
-  /* ---------- 4부: 기도실 ---------- */
-  prayer() {
-    return wrap(`
-      ${room({ x1: 470, y1: 200, x2: 1130, y2: 600, wall: "#e8dcc6", side: "#d9c8aa", floor: "#a88b6a", ceil: "#efe6d6" })}
-      <!-- 새벽 창 -->
-      <rect x="980" y="250" width="280" height="200" fill="url(#dawn)" stroke="#6d4c32" stroke-width="10" transform="translate(-120 0)"/>
-      <path d="M1000 250V450M860 350H1140" stroke="#6d4c32" stroke-width="8"/>
-      <!-- 스탠드 -->
-      <circle cx="560" cy="430" r="150" fill="url(#glow)"/>
-      <path d="M520 400h80l-20 -60h-40z" fill="#f3d9a0"/><rect x="556" y="400" width="8" height="140" fill="#5d3f28"/><rect x="530" y="536" width="60" height="10" fill="#5d3f28"/>
-      <!-- 방석 -->
-      ${[0, 1, 2].map((i) => `<ellipse cx="${560 + i * 240}" cy="${740 + (i % 2) * 20}" rx="110" ry="34" fill="${["#9c3f39", "#7d8f74", "#c98a6b"][i]}"/>`).join("")}
-      <!-- 기도 노트 -->
-      <polygon points="520,640 640,630 660,690 530,700" fill="#fffaf0" stroke="#bfae8e" stroke-width="3"/>
-      <!-- 밖으로 나가는 문 -->
-      ${sideDoor("L", 150, 300, 0.6, "url(#wood)", "출구", { x1: 470, y1: 200, x2: 1130, y2: 600 })}
-      <rect width="${W}" height="${H}" fill="#1d1a2a" opacity=".18"/>
-    `);
-  },
-
-  /* ---------- 에필로그 ---------- */
-  exit() {
-    return wrap(`
-      ${room({ x1: 480, y1: 170, x2: 1120, y2: 640, wall: "#6b4630", side: "#e0d1b8", ceil: "#f1e9dc" })}
-      <!-- 열린 문 너머 밝은 바깥 -->
-      <rect x="560" y="220" width="480" height="420" fill="url(#sky)"/>
-      <rect x="560" y="520" width="480" height="120" fill="#d8d2c6"/>
-      <ellipse cx="800" cy="420" rx="360" ry="300" fill="url(#glow)"/>
-      ${person(700, 600, 0.55, "#8a7a6c")}${person(860, 610, 0.6, "#8a7a6c")}${person(940, 590, 0.45, "#9c8d80")}
-      <!-- 열린 유리문 -->
-      <polygon points="560,220 440,170 440,720 560,640" fill="url(#glass)" stroke="#6b4630" stroke-width="8"/>
-      <polygon points="1040,220 1160,170 1160,720 1040,640" fill="url(#glass)" stroke="#6b4630" stroke-width="8"/>
-      <polygon points="560,640 1040,640 1260,${H} 340,${H}" fill="#fff6d8" opacity=".45"/>
-    `, "#f3ece0");
-  },
 };
 
 export function artSVG(key) {
