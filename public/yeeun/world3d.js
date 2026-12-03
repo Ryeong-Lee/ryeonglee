@@ -51,8 +51,13 @@ function environment(renderer) {
 
 /* ---------------- 대예배실 ---------------- */
 function sanctuary(scene) {
-  const W = 24, D = 32, H = 9;          // 폭, 깊이, 높이
-  const FRONT = -15, BACK = 17;         // 앞벽(강단쪽), 뒷벽(입구)
+  const W = 24, H = 10.5;                // 폭, 높이
+  const FRONT = -15, BACK = 12;         // 앞벽(강단쪽), 뒷벽(입구)
+  const D = BACK - FRONT;
+  /* 계단식 회중석: 뒤로 갈수록 한 단씩 높아짐 */
+  const ROWS = 14, SP = 1.0, RISE = 0.28, Z0 = -5.4;   // 줄 수, 줄 간격, 단 높이, 첫 줄 위치
+  const TIER0 = Z0 - 0.55;                              // 첫 단 앞 끝
+  const TOP = ROWS * RISE;                              // 맨 뒤 통로 높이
   const STAGE_Z = -8.6, STAGE_H = 0.9;  // 강단 앞 끝, 높이
   const colliders = [];
 
@@ -229,45 +234,66 @@ function sanctuary(scene) {
   for (const [lx, lz] of [[-0.6, 0.85], [0.6, 0.85], [-0.5, -1.0]]) cyl(0.05, 0.04, 0.68, mPiano, lx, 0.34, lz, piano, 8);
   box(1.4, 0.06, 0.25, mat(0xf4f1e8), 0, 0.99, 1.08, piano);
 
-  /* 회중석: 극장식 나무 의자 (InstancedMesh) */
-  const seats = [];
-  for (let row = 0; row < 12; row++) {
-    const z = STAGE_Z + 3.2 + row * 1.05;
-    for (const side of [-1, 1]) for (let k = 0; k < 13; k++) {
-      const x = side * (1.6 + k * 0.62);
-      if (Math.abs(x) > W / 2 - 1.4) continue;
-      seats.push([x, z]);
+  /* 계단식 바닥 (뒤로 갈수록 높아짐) + 통로 계단 조명 */
+  const mRiser = mat(0xf1ece3, { roughness: 0.7 });
+  const mAisle = mat(0xffffff, { map: carpetTex, roughness: 1 });
+  for (let r = 1; r <= ROWS; r++) {
+    const z0 = TIER0 + r * SP, z1 = r === ROWS ? BACK : z0 + SP, hgt = r * RISE;
+    const tier = new T.Mesh(new T.BoxGeometry(W, hgt, z1 - z0), [mRiser, mRiser, mFloor, mRiser, mRiser, mRiser]);
+    tier.position.set(0, hgt / 2, (z0 + z1) / 2); tier.castShadow = false; tier.receiveShadow = true;
+    tier.userData.walk = true; scene.add(tier); colliders.push(tier);
+    // 가운데 통로 카펫
+    const run = new T.Mesh(new T.PlaneGeometry(2.6, z1 - z0), mAisle); run.rotation.x = -Math.PI / 2; run.position.set(0, hgt + 0.004, (z0 + z1) / 2); run.receiveShadow = true; scene.add(run);
+    // 계단 코 조명 (가운데·양옆 통로)
+    for (const [x, w] of [[0, 2.6], [-W / 2 + 0.75, 1.3], [W / 2 - 0.75, 1.3]]) {
+      const led = new T.Mesh(new T.PlaneGeometry(w, 0.03), new T.MeshBasicMaterial({ color: 0xfff0d0 })); led.position.set(x, hgt - 0.04, z0 - 0.005); led.rotation.y = Math.PI; scene.add(led);
     }
   }
-  const N = seats.length;
-  const seatI = new T.InstancedMesh(new T.BoxGeometry(0.54, 0.08, 0.48), mWood, N);
-  const backI = new T.InstancedMesh(new T.BoxGeometry(0.56, 0.62, 0.07), mWood, N);
-  const armI = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.62, 0.52), mWoodDark, N);
-  const m4 = new T.Matrix4(), q = new T.Quaternion(), qb = new T.Quaternion().setFromEuler(new T.Euler(-0.12, 0, 0)), one = new T.Vector3(1, 1, 1);
-  seats.forEach(([x, z], i) => {
-    m4.compose(new T.Vector3(x, 0.46, z), q, one); seatI.setMatrixAt(i, m4);
-    m4.compose(new T.Vector3(x, 0.84, z + 0.27), qb, one); backI.setMatrixAt(i, m4);
-    m4.compose(new T.Vector3(x - 0.3, 0.33, z + 0.02), q, one); armI.setMatrixAt(i, m4);
-  });
-  for (const im of [seatI, backI, armI]) { im.castShadow = im.receiveShadow = true; scene.add(im); }
+  // 통로 난간 (가운데 계단 양옆)
+  const mRail = mat(0xd9dde3, { metalness: 0.8, roughness: 0.25 });
+  for (const sx of [-1.25, 1.25]) {
+    const a = new T.Vector3(sx, 0.95 + RISE, TIER0 + SP), b = new T.Vector3(sx, 0.95 + TOP, TIER0 + ROWS * SP);
+    const len = a.distanceTo(b);
+    const rail = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, len, 8), mRail);
+    rail.position.copy(a).lerp(b, 0.5); rail.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); rail.castShadow = true; scene.add(rail);
+    for (let r = 1; r <= ROWS; r += 3) cyl(0.025, 0.025, 0.95, mRail, sx, r * RISE + 0.47, TIER0 + r * SP + 0.2, scene, 8);
+  }
+
+  /* 회중석: 장의자 (단마다 한 줄, 가운데 통로 기준 좌우) */
+  const seatGeo = new T.BoxGeometry(1, 0.08, 0.46), backGeo = new T.BoxGeometry(1, 0.6, 0.07), endGeo = new T.BoxGeometry(0.07, 0.86, 0.62);
+  const kickGeo = new T.BoxGeometry(1, 0.38, 0.04);
+  for (let r = 0; r < ROWS; r++) {
+    const y0 = r * RISE, z = Z0 + r * SP;
+    for (const side of [-1, 1]) {
+      const x0 = 1.45, x1 = W / 2 - 1.5, len = x1 - x0, cx = side * (x0 + x1) / 2;
+      const pew = new T.Group(); pew.position.set(cx, y0, z); scene.add(pew);
+      const seat = new T.Mesh(seatGeo, mWood); seat.scale.x = len; seat.position.set(0, 0.45, 0); pew.add(seat);
+      const back = new T.Mesh(backGeo, mWood); back.scale.x = len; back.position.set(0, 0.8, 0.26); back.rotation.x = -0.12; pew.add(back);
+      const kick = new T.Mesh(kickGeo, mWoodDark); kick.scale.x = len - 0.1; kick.position.set(0, 0.2, 0.2); pew.add(kick);
+      for (const ex of [-len / 2, len / 2]) { const e = new T.Mesh(endGeo, mWoodDark); e.position.set(ex, 0.43, 0.06); pew.add(e); }
+      // 성경·찬송가 꽂이
+      const shelf = new T.Mesh(kickGeo, mWoodDark); shelf.scale.set(len - 0.2, 0.5, 2); shelf.position.set(0, 0.72, 0.33); pew.add(shelf);
+      pew.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+    }
+  }
 
   /* 뒷벽: 입구 문 + 방송실 창 */
   const mDoor = mat(0x8a5a36, { roughness: 0.5 });
   for (const s of [-1, 1]) {
-    box(1.1, 2.6, 0.1, mDoor, s * 0.58, 1.3, BACK - 0.06, scene);
-    box(0.05, 0.5, 0.06, mat(0xd9c18a, { metalness: 0.8, roughness: 0.3 }), s * 0.12, 1.2, BACK - 0.14, scene);
-    box(0.5, 0.6, 0.02, mGlass, s * 0.58, 1.9, BACK - 0.12, scene);
+    box(1.1, 2.6, 0.1, mDoor, s * 0.58, TOP + 1.3, BACK - 0.06, scene);
+    box(0.05, 0.5, 0.06, mat(0xd9c18a, { metalness: 0.8, roughness: 0.3 }), s * 0.12, TOP + 1.2, BACK - 0.14, scene);
+    box(0.5, 0.6, 0.02, mGlass, s * 0.58, TOP + 1.9, BACK - 0.12, scene);
   }
-  box(2.6, 0.2, 0.2, mWhite, 0, 2.7, BACK - 0.1, scene);
-  const booth = box(6, 1.3, 0.05, mGlass, 0, 4.6, BACK - 0.05, scene); booth.castShadow = false;
+  box(2.6, 0.2, 0.2, mWhite, 0, TOP + 2.7, BACK - 0.1, scene);
+  const booth = box(6, 1.3, 0.05, mGlass, 0, TOP + 4.0, BACK - 0.05, scene); booth.castShadow = false;
   // 출입 표시
   const exitTex = canvasTex(256, 64, (g, w, h) => { g.fillStyle = "#1f9a55"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.font = `700 36px ${SANS}`; g.textAlign = "center"; g.fillText("로비 · 출입구", w / 2, 45); });
-  const exit = new T.Mesh(new T.PlaneGeometry(1, 0.25), new T.MeshBasicMaterial({ map: exitTex })); exit.position.set(0, 3.05, BACK - 0.12); exit.rotation.y = Math.PI; scene.add(exit);
+  const exit = new T.Mesh(new T.PlaneGeometry(1, 0.25), new T.MeshBasicMaterial({ map: exitTex })); exit.position.set(0, TOP + 3.05, BACK - 0.12); exit.rotation.y = Math.PI; scene.add(exit);
 
   /* 조명 */
   scene.add(new T.HemisphereLight(0xfff8ec, 0xc9b9a2, 1.15));
   const sun = new T.DirectionalLight(0xfff1dc, 1.6);
-  sun.position.set(6, 14, 10); sun.target.position.set(0, 0, -2);
+  sun.position.set(6, 16, 10); sun.target.position.set(0, 0, -2);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 20, bottom: -20, near: 1, far: 40 });
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
@@ -277,7 +303,13 @@ function sanctuary(scene) {
   const screenGlow = new T.PointLight(0x9fd4ff, 14, 12, 1.6); screenGlow.position.set(0, 5, FRONT + 2); scene.add(screenGlow);
 
   /* 걸을 수 있는 높이 */
-  const groundAt = (x, z) => (z < STAGE_Z ? STAGE_H : z < STAGE_Z + 0.6 ? 0.6 : z < STAGE_Z + 1.2 ? 0.3 : 0);
+  const groundAt = (x, z) => {
+    if (z < STAGE_Z) return STAGE_H;
+    if (z < STAGE_Z + 0.6) return 0.6;
+    if (z < STAGE_Z + 1.2) return 0.3;
+    if (z < TIER0 + SP) return 0;
+    return Math.min(ROWS, Math.floor((z - TIER0) / SP)) * RISE;
+  };
   const bounds = { minX: -W / 2 + 0.6, maxX: W / 2 - 0.6, minZ: FRONT + 0.8, maxZ: BACK - 0.6 };
 
   /* 은은하게 움직이는 것들 */

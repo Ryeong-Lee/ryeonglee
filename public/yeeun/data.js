@@ -411,37 +411,37 @@ window.YEEUN = {
     },
     /* 대예배실 · 강단 앞 · 설교단 은 하나의 3D 공간(world: "sanctuary") 안의 세 시점입니다.
        view: 눈 위치(pos)와 바라보는 곳(look), hotspots 의 p: 3D 좌표 [x, 높이, z] (단위 m)
-       x: 왼쪽(-) 오른쪽(+) / z: 강단(-15) ~ 뒤쪽 입구(+17) / 강단 높이 0.9 */
+       x: 왼쪽(-) 오른쪽(+) / z: 강단(-15) ~ 뒤쪽 입구(+12) / 강단 높이 0.9 / 회중석은 z -5.4부터 1m마다 0.28m씩 높아지는 계단식 */
     sanctuary: {
       floor: "L", title: "대예배실", type: "3d", world: "sanctuary", art: "sanctuary", image: "photos/sanctuary.webp",
-      view: { pos: [0, 1.65, 14.5], look: [0, 3.2, -15] },
+      view: { pos: [0, 5.55, 10.2], look: [0, 2.2, -15] },
       caption: "모두 손을 들고, 같은 찬양을 부릅니다.",
       hotspots: [
         { id: "h-san-1", kind: "group", group: "4-1", p: [-2.6, 4.4, -14.6] },
-        { id: "h-san-2", kind: "group", group: "3-5", p: [-5.2, 1.15, 1.5] },
-        { id: "h-san-3", kind: "group", group: "6-4", p: [5.6, 1.15, 5.2] },
-        { id: "h-san-pulpit", kind: "door", to: "pulpit", label: "강단 앞으로", p: [0, 0.05, -2.5] },
-        { id: "h-san-back", kind: "door", to: "lobby", label: "로비로", p: [-1.1, 0.05, 9.6] },
+        { id: "h-san-2", kind: "group", group: "3-5", p: [-5.2, 3.2, 1.6] },
+        { id: "h-san-3", kind: "group", group: "6-4", p: [5.8, 3.8, 4.6] },
+        { id: "h-san-pulpit", kind: "door", to: "pulpit", label: "강단 앞으로", p: [0, 0.05, -6.6] },
+        { id: "h-san-back", kind: "door", to: "lobby", label: "로비로", p: [-1.6, 3.97, 8.6] },
       ],
     },
     pulpit: {
       floor: "L", title: "강단 앞", type: "3d", world: "sanctuary", art: "pulpit", image: "photos/pulpit.webp",
-      view: { pos: [0.6, 1.65, -4.2], look: [0, 3.0, -15] },
+      view: { pos: [0.6, 1.65, -6.3], look: [0, 3.0, -15] },
       caption: "함께 부르짖던 자리.",
       hotspots: [
         { id: "h-pul-1", kind: "group", group: "8-1", p: [-5.8, 2.6, -10.9] },
         { id: "h-pul-2", kind: "group", group: "8-2", p: [3.2, 3.0, -11.4] },
         { id: "h-pul-sermon", kind: "door", to: "sermon", label: "설교단 앞으로", p: [0.2, 0.95, -9.2] },
-        { id: "h-pul-back", kind: "door", to: "sanctuary", label: "장의자로 돌아가기", p: [-3.2, 0.05, -6.2] },
+        { id: "h-pul-back", kind: "door", to: "sanctuary", label: "장의자로 돌아가기", p: [-3.4, 0.05, -6.7] },
       ],
     },
     sermon: {
       floor: "L", title: "설교단", type: "3d", world: "sanctuary", art: "pulpit", image: "photos/sermon.webp",
-      view: { pos: [0, 2.7, -11.7], look: [0, 1.2, 8] },
+      view: { pos: [0, 2.7, -11.7], look: [0, 2.6, 8] },
       caption: "말씀 앞에, 가장 깊은 자리.",
       hotspots: [
-        { id: "h-ser-1", kind: "group", group: "8-3", p: [-4.6, 1.2, -1] },
-        { id: "h-ser-2", kind: "story", story: 105, p: [4.4, 1.2, 1.5] },
+        { id: "h-ser-1", kind: "group", group: "8-3", p: [-4.6, 2.4, -1] },
+        { id: "h-ser-2", kind: "story", story: 105, p: [4.4, 3.2, 1.6] },
         { id: "h-ser-back", kind: "door", to: "pulpit", label: "강단 앞으로 물러나기", p: [-1.6, 0.05, -6.6] },
       ],
     },
