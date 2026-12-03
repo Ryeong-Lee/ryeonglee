@@ -118,9 +118,9 @@ function motes(layer) {
   return () => { alive = false; cancelAnimationFrame(raf); };
 }
 
-/* 사진 → 애니메이션 톤 (sc.style === "photo" 이면 원본 그대로) */
+/* 사진 → 그림체 (sc.style === "toon" 일 때만. 기본은 원본 사진) */
 function toon(img, sc, key) {
-  if (sc.style === "photo") return null;
+  if (sc.style !== "toon") return null;
   const out = stylize(img, key);
   return out ? copyCanvas(out) : null;
 }
@@ -264,13 +264,171 @@ async function panoLayer(layer, sc, src) {
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* 3D 공간 (걸어 다니는 월드)                                            */
+/* ------------------------------------------------------------------ */
+let WORLD_MOD = null;
+const EYE = 1.65;
+async function worldLayer(layer, sc) {
+  THREE ||= await import("./vendor/three.module.min.js");
+  WORLD_MOD ||= await import("./world3d.js");
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.domElement.className = "pano";
+  layer.append(renderer.domElement);
+  const W = WORLD_MOD.buildWorld(THREE, renderer, sc.world);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 120);
+  camera.rotation.order = "YXZ";
+  const overlay = el("div", "overlay");
+  layer.append(overlay);
+
+  const pos = new THREE.Vector3(); let yaw = 0, pitch = 0;
+  const setView = (v) => {
+    pos.fromArray(v.pos);
+    const d = new THREE.Vector3().fromArray(v.look).sub(pos);
+    yaw = Math.atan2(-d.x, -d.z); pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+  };
+  setView(sc.view);
+  const ray = new THREE.Raycaster();
+  const els = [];
+  const keys = new Set();
+  let raf = 0, alive = true, anim = null, last = performance.now(), bob = 0;
+  const clampPos = () => {
+    const b = W.bounds;
+    pos.x = Math.min(b.maxX, Math.max(b.minX, pos.x));
+    pos.z = Math.min(b.maxZ, Math.max(b.minZ, pos.z));
+  };
+  const project = (p) => {
+    const v = new THREE.Vector3().fromArray(p);
+    const dist = v.distanceTo(camera.position);
+    const cam = v.clone().applyMatrix4(camera.matrixWorldInverse);
+    const q = v.project(camera);
+    return { x: ((q.x + 1) / 2) * innerWidth, y: ((1 - q.y) / 2) * innerHeight, front: cam.z < -0.3 && Math.abs(q.x) < 1.4, dist };
+  };
+  const frame = (t) => {
+    if (!alive) return;
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    if (anim) {
+      const k = Math.min(1, (t - anim.t0) / anim.ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      pos.lerpVectors(anim.p0, anim.p1, e);
+      let dy = anim.y1 - anim.y0; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI;
+      yaw = anim.y0 + dy * e; pitch = anim.x0 + (anim.x1 - anim.x0) * e;
+      bob += dt * 9 * (1 - Math.abs(2 * k - 1));
+      if (k >= 1) { const r = anim.res; anim = null; r(); }
+    } else if (keys.size) {
+      const f = (keys.has("w") || keys.has("arrowup") ? 1 : 0) - (keys.has("s") || keys.has("arrowdown") ? 1 : 0);
+      const sd = (keys.has("d") ? 1 : 0) - (keys.has("a") ? 1 : 0);
+      const turn = (keys.has("arrowleft") ? 1 : 0) - (keys.has("arrowright") ? 1 : 0);
+      yaw += turn * dt * 1.6;
+      const sp = 3.2 * dt;
+      pos.x += (-Math.sin(yaw) * f + Math.cos(yaw) * sd) * sp;
+      pos.z += (-Math.cos(yaw) * f - Math.sin(yaw) * sd) * sp;
+      clampPos();
+      pos.y += (W.groundAt(pos.x, pos.z) + EYE - pos.y) * Math.min(1, dt * 10);
+      if (f || sd) bob += dt * 9;
+    }
+    camera.position.copy(pos); camera.position.y += Math.sin(bob) * 0.035;
+    camera.rotation.set(pitch, yaw, 0);
+    camera.updateMatrixWorld();
+    W.update(t);
+    renderer.render(W.scene, camera);
+    for (const [n, h] of els) {
+      if (!h.p) { n.style.display = "none"; continue; }
+      const q = project(h.p);
+      const show = q.front && q.dist < 34;
+      n.style.display = show ? "" : "none";
+      if (show) {
+        const s = Math.max(0.55, Math.min(1.05, 7 / q.dist));
+        n.style.transform = `translate3d(${q.x}px, ${q.y}px, 0) scale(${s.toFixed(3)})`;
+        n.style.zIndex = String(1000 - Math.round(q.dist * 10));
+      }
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  const onWheel = (e) => { camera.fov = Math.min(80, Math.max(35, camera.fov + e.deltaY * 0.03)); camera.updateProjectionMatrix(); };
+  const kd = (e) => { if (e.target.closest?.("input,textarea,select") || $("reader").classList.contains("open")) return; const k = e.key.toLowerCase(); if (/^(w|a|s|d|arrow\w+)$/.test(k)) { keys.add(k); e.preventDefault(); hideHint(); } };
+  const ku = (e) => keys.delete(e.key.toLowerCase());
+  layer.addEventListener("wheel", onWheel, { passive: true });
+  addEventListener("keydown", kd); addEventListener("keyup", ku); addEventListener("blur", () => keys.clear());
+  const fly = (p1, look, ms = 1400) => new Promise((res) => {
+    const d = new THREE.Vector3().fromArray(look).sub(new THREE.Vector3().fromArray(p1));
+    anim = { t0: performance.now(), ms, p0: pos.clone(), p1: new THREE.Vector3().fromArray(p1), y0: yaw, x0: pitch, y1: Math.atan2(-d.x, -d.z), x1: Math.atan2(d.y, Math.hypot(d.x, d.z)), res };
+  });
+  const hitAll = (cx, cy, list) => {
+    ray.setFromCamera(new THREE.Vector2((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
+    return ray.intersectObjects(list, true)[0];
+  };
+
+  const api = {
+    world: sc.world,
+    layout() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (!raf) raf = requestAnimationFrame(frame); },
+    drag(dx, dy) { anim = null; yaw += dx * 0.0042; pitch = Math.max(-1.1, Math.min(1.1, pitch + dy * 0.0042)); },
+    /* 바닥을 누르면 그곳으로 걸어가기 */
+    click(cx, cy) {
+      const hit = hitAll(cx, cy, W.colliders);
+      if (!hit) return;
+      const target = new THREE.Vector3(hit.point.x, 0, hit.point.z);
+      const dir = target.clone().sub(new THREE.Vector3(pos.x, 0, pos.z));
+      const len = dir.length(); if (len < 0.3) return;
+      const stop = target.clone().sub(dir.normalize().multiplyScalar(Math.min(0.8, len * 0.3)));
+      const b = W.bounds; stop.x = Math.min(b.maxX, Math.max(b.minX, stop.x)); stop.z = Math.min(b.maxZ, Math.max(b.minZ, stop.z));
+      stop.y = W.groundAt(stop.x, stop.z) + EYE;
+      const look = stop.clone().add(new THREE.Vector3(-Math.sin(yaw), Math.tan(pitch) * 0.5, -Math.cos(yaw)).multiplyScalar(5));
+      look.lerp(new THREE.Vector3(hit.point.x, stop.y, hit.point.z).add(dir.multiplyScalar(4)), 0.5);
+      showRipple(cx, cy);
+      fly(stop.toArray(), look.toArray(), Math.min(2200, 450 + len * 220));
+    },
+    toScreen: (x, y, h) => (h?.p ? project(h.p) : { x: innerWidth / 2, y: innerHeight / 2 }),
+    fromScreen(cx, cy) {
+      const hit = hitAll(cx, cy, W.scene.children.filter((o) => o.isMesh || o.isInstancedMesh || o.isGroup));
+      if (!hit) return null;
+      const p = hit.point;
+      return { x: +p.x.toFixed(2), y: +p.z.toFixed(2), p: [+p.x.toFixed(2), +(p.y + 0.1).toFixed(2), +p.z.toFixed(2)] };
+    },
+    renderHotspots() {
+      overlay.innerHTML = ""; els.length = 0;
+      DATA.scenes[api.sceneId].hotspots.forEach((h, i) => { const n = hotspotEl(h, i); n.style.left = "0"; n.style.top = "0"; n.style.transformOrigin = "0 0"; overlay.append(n); els.push([n, h]); });
+    },
+    place() {},
+    overlay,
+    sceneId: null,
+    focus(x, y, h) {
+      if (!h?.p) return Promise.resolve();
+      const p = new THREE.Vector3().fromArray(h.p), mid = pos.clone().lerp(new THREE.Vector3(p.x, pos.y, p.z), 0.35);
+      return fly(mid.toArray(), h.p, 600);
+    },
+    /* 같은 3D 공간 안의 다른 장소로: 화면 전환 없이 걸어가기 */
+    async travel(id) {
+      const nsc = DATA.scenes[id];
+      api.sceneId = id;
+      overlay.classList.add("fading");
+      await fly(nsc.view.pos, nsc.view.look, 1600);
+      api.renderHotspots();
+      overlay.classList.remove("fading");
+    },
+    dispose() { alive = false; cancelAnimationFrame(raf); layer.removeEventListener("wheel", onWheel); removeEventListener("keydown", kd); removeEventListener("keyup", ku); renderer.dispose(); renderer.forceContextLoss?.(); },
+  };
+  return api;
+}
+function showRipple(x, y) {
+  const r = el("div", "walk-ripple"); r.style.left = x + "px"; r.style.top = y + "px";
+  document.body.append(r); setTimeout(() => r.remove(), 900);
+}
+
 async function buildLayer(id) {
   const sc = DATA.scenes[id];
   const layer = el("div", "scene");
   layer.dataset.scene = id;
   const src = previews[id] || sc.image;
   let api;
-  if (src && sc.type === "pano") {
+  if (sc.type === "3d") {
+    try { api = await worldLayer(layer, sc); api.sceneId = id; }
+    catch (err) { console.warn("3D 공간을 열지 못했어요:", err); layer.innerHTML = ""; api = await flatLayer(layer, sc, src); }
+  } else if (src && sc.type === "pano") {
     try { api = await panoLayer(layer, sc, src); }
     catch (err) { console.warn("360° 사진을 불러오지 못했어요:", err); layer.innerHTML = ""; api = await flatLayer(layer, sc, null); }
   } else api = await flatLayer(layer, sc, src);
@@ -288,8 +446,18 @@ async function go(to, { origin = null, back = false, push = true, instant = fals
   busy = true;
   closeDrawer();
   const old = current;
+  const nsc = DATA.scenes[to];
+  if (old && !instant && old.api.world && nsc.type === "3d" && nsc.world === old.api.world) {
+    if (push && !back) trail.push(old.id);
+    current = { id: to, layer: old.layer, api: old.api };
+    history.replaceState(null, "", location.pathname + location.search + "#" + to);
+    updateUI();
+    await old.api.travel(to);
+    busy = false;
+    return;
+  }
   if (old && !instant) { $("travel-text").textContent = `${DATA.scenes[to].title}(으)로 이동 중`; $("travel").classList.add("show"); }
-  if (old && origin && old.api.focus) await old.api.focus(origin.x, origin.y);
+  if (old && origin && old.api.focus) await old.api.focus(origin.x, origin.y, origin);
   const next = await buildLayer(to);
   $("travel").classList.remove("show");
   current = next;
@@ -302,7 +470,7 @@ async function go(to, { origin = null, back = false, push = true, instant = fals
     if (push && !back) trail.push(old.id);
     if (instant) { old.api.dispose(); old.layer.remove(); }
     else {
-      if (origin) { const p = old.api.toScreen(origin.x, origin.y); old.layer.style.transformOrigin = `${p.x}px ${p.y}px`; }
+      if (origin) { const p = old.api.toScreen(origin.x, origin.y, origin); old.layer.style.transformOrigin = `${p.x}px ${p.y}px`; }
       old.layer.style.zIndex = 2;
       old.layer.getBoundingClientRect();
       old.layer.classList.add(back ? "leave-back" : "leave-fwd");
@@ -349,7 +517,7 @@ vp.addEventListener("pointermove", (e) => {
   if (EDIT && current) showCoord(current.api.fromScreen(e.clientX, e.clientY));
   if (dragHs) {
     const p = current.api.fromScreen(e.clientX, e.clientY);
-    if (p) { dragHs.moved = true; dragHs.h.x = +p.x.toFixed(1); dragHs.h.y = +p.y.toFixed(1); current.api.place(dragHs.n, dragHs.h); }
+    if (p) { dragHs.moved = true; if (p.p) dragHs.h.p = p.p; else { dragHs.h.x = +p.x.toFixed(1); dragHs.h.y = +p.y.toFixed(1); } current.api.place(dragHs.n, dragHs.h); }
     return;
   }
   if (!pan) return;
@@ -365,7 +533,7 @@ const endPointer = (e) => {
   if (EDIT && placing && !pan.moved) {
     const p = current.api.fromScreen(e.clientX, e.clientY);
     if (p) addHotspot(placing, p);
-  }
+  } else if (!EDIT && !pan.moved && current.api.click) current.api.click(e.clientX, e.clientY);
   pan = null;
 };
 vp.addEventListener("pointerup", endPointer);
@@ -619,7 +787,7 @@ function saveEdits() { try { localStorage.setItem(EDIT_KEY, JSON.stringify(DATA)
 function showCoord(p) {
   let c = document.querySelector(".coord");
   if (!c) { c = el("div", "coord"); document.body.append(c); }
-  c.textContent = p ? `x: ${p.x.toFixed(1)}  y: ${p.y.toFixed(1)}` : "—";
+  c.textContent = p ? (p.p ? `3D p: [${p.p.join(", ")}]` : `x: ${p.x.toFixed(1)}  y: ${p.y.toFixed(1)}`) : "—";
 }
 
 function select(h, rerender = true) {
@@ -630,7 +798,7 @@ function select(h, rerender = true) {
 
 function addHotspot(kind, p) {
   const sc = DATA.scenes[current.id];
-  const h = { id: "h-" + Date.now().toString(36), kind, x: +p.x.toFixed(1), y: +p.y.toFixed(1) };
+  const h = p.p ? { id: "h-" + Date.now().toString(36), kind, p: p.p } : { id: "h-" + Date.now().toString(36), kind, x: +p.x.toFixed(1), y: +p.y.toFixed(1) };
   if (kind === "group") {
     h.group = Object.keys(GROUPS).find((k) => !sceneOfGroup(k)) || Object.keys(GROUPS)[0];
   } else if (kind === "story") {
