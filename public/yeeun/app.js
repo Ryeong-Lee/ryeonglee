@@ -34,6 +34,8 @@ const floorOf = (sceneId) => DATA.floors.find((f) => f.id === DATA.scenes[sceneI
 const floorIdx = (sceneId) => { const i = DATA.floors.findIndex((f) => f.id === DATA.scenes[sceneId]?.floor); return i < 0 ? 99 : i; };
 const sceneOfGroup = (key) => Object.keys(DATA.scenes).find((k) => DATA.scenes[k].hotspots.some((h) => h.kind === "group" && h.group === key));
 const storyTitle = (id) => DATA.titles?.[id] || `이야기 #${id}`;
+const storyAuthor = (id) => DATA.authors?.[id] || "";
+const groupOfStory = (id) => Object.keys(GROUPS).find((k) => GROUPS[k].ids.includes(+id));
 const storyLink = (id) => DATA.book.storyUrl.replace("{id}", id);
 const groupDone = (g) => g.ids.filter((id) => read.has(String(id))).length;
 
@@ -57,6 +59,13 @@ function hotspotEl(h, i) {
         <span><em>${esc(g.part.no)} · ${esc(g.part.title)}</em>${esc(g.title)}<small>${g.ids.length}편${done ? ` · ${done}편 읽음` : ""}</small></span></button>
         <div class="stem"></div></div>`;
     }
+  } else if (h.kind === "story") {
+    const r = read.has(String(h.story));
+    if (r) n.classList.add("read");
+    n.innerHTML = `<div class="dot"></div><div class="pin" style="--d:${(i * 0.7) % 4}s">
+      <button class="card" type="button"><span class="bk">${r ? "✓" : "글"}</span>
+      <span><em>${esc(GROUPS[groupOfStory(h.story)]?.part.no ?? "")} · ${esc(GROUPS[groupOfStory(h.story)]?.title ?? "")}</em>${esc(storyTitle(h.story))}<small>${esc(storyAuthor(h.story))}</small></span></button>
+      <div class="stem"></div></div>`;
   } else {
     const backward = /돌아|처음|복도|밖으로|로비로|아래로|안으로/.test(h.label || "");
     n.innerHTML = `<button class="ring" type="button" aria-label="${esc(h.label)}">${backward ? BACK_ARROW : ARROW}</button><div class="label">${esc(h.label || DATA.scenes[h.to]?.title || h.to)}</div>`;
@@ -65,6 +74,7 @@ function hotspotEl(h, i) {
     e.stopPropagation();
     if (EDIT) { select(h); return; }
     if (h.kind === "group") openGroup(h.group);
+    else if (h.kind === "story") openStory(h.story, groupOfStory(h.story), true);
     else go(h.to, { origin: h });
   });
   return n;
@@ -411,7 +421,7 @@ function openGroup(key) {
   g.ids.forEach((id, i) => {
     const li = el("li");
     const has = DATA.bodies?.[id];
-    const a = el(has ? "button" : "a", "story-item" + (read.has(String(id)) ? " read" : ""), `<span class="no">${i + 1}</span><span class="t">${esc(storyTitle(id))}</span><span class="go">${read.has(String(id)) ? "✓ 읽음" : has ? "읽기" : "읽기 ↗"}</span>`);
+    const a = el(has ? "button" : "a", "story-item" + (read.has(String(id)) ? " read" : ""), `<span class="no">${i + 1}</span><span class="t">${esc(storyTitle(id))}${storyAuthor(id) ? `<small>${esc(storyAuthor(id))}</small>` : ""}</span><span class="go">${read.has(String(id)) ? "✓ 읽음" : has ? "읽기" : "읽기 ↗"}</span>`);
     if (has) a.onclick = () => openStory(id, key);
     else { a.href = storyLink(id); a.target = "_blank"; a.rel = "noopener"; a.onclick = () => { markRead(id); setTimeout(() => openGroup(key), 300); }; }
     li.append(a); ol.append(li);
@@ -421,6 +431,7 @@ function openGroup(key) {
   $("r-link").hidden = false;
   $("r-link").href = DATA.book.ebook;
   $("r-link").textContent = "전자책 전체 보기 ↗";
+  $("r-link").onclick = null;
   const keys = Object.keys(GROUPS), nextKey = keys[keys.indexOf(key) + 1];
   $("r-next").hidden = !nextKey;
   if (nextKey) {
@@ -436,20 +447,22 @@ function openGroup(key) {
 }
 
 /* 본문이 data.js 에 있는 글은 이 안에서 바로 읽기 */
-function openStory(id, key) {
-  openId = key;
+function openStory(id, key, single = false) {
+  openId = key || String(id);
   const g = GROUPS[key];
-  $("r-kicker").textContent = `${g.part.no} ${g.part.title} · ${g.title}`;
+  $("r-kicker").textContent = g ? `${g.part.no} ${g.part.title} · ${g.title}` : "";
   $("r-title").textContent = storyTitle(id);
-  $("r-author").textContent = "";
-  $("r-body").innerHTML = renderBody(DATA.bodies[id]);
+  $("r-author").textContent = storyAuthor(id) ? `글 · ${storyAuthor(id)}` : "";
+  const body = DATA.bodies?.[id];
+  $("r-body").innerHTML = body ? renderBody(body) : `<div class="pending">이 글은 예은북 전자책에서 읽을 수 있어요.</div>`;
   $("r-link").hidden = false;
   $("r-link").href = storyLink(id);
-  $("r-link").textContent = "전자책에서 보기 ↗";
-  $("r-next").hidden = false;
-  $("r-next").textContent = "← 목록으로";
+  $("r-link").textContent = body ? "전자책에서 보기 ↗" : "전자책에서 읽기 ↗";
+  $("r-link").onclick = () => { markRead(id); };
+  $("r-next").hidden = !g;
+  $("r-next").textContent = single ? `「${g?.title}」 묶음 전체 보기` : "← 목록으로";
   $("r-next").onclick = () => openGroup(key);
-  markRead(id);
+  if (body) markRead(id);
   showReader();
 }
 
@@ -492,6 +505,8 @@ function addHotspot(kind, p) {
   const h = { id: "h-" + Date.now().toString(36), kind, x: +p.x.toFixed(1), y: +p.y.toFixed(1) };
   if (kind === "group") {
     h.group = Object.keys(GROUPS).find((k) => !sceneOfGroup(k)) || Object.keys(GROUPS)[0];
+  } else if (kind === "story") {
+    h.story = ALL_IDS[0];
   } else {
     h.to = Object.keys(DATA.scenes).find((k) => k !== current.id);
     h.label = DATA.scenes[h.to].title;
@@ -552,12 +567,13 @@ function renderEditor() {
   ed.append(el("h3", "", "핫스팟"));
   const r1 = el("div", "row");
   r1.append(button("+ 목차 묶음", () => { placing = "group"; document.body.classList.add("placing"); }, "btn"));
+  r1.append(button("+ 글 한 편", () => { placing = "story"; document.body.classList.add("placing"); }, "btn"));
   r1.append(button("+ 문(이동)", () => { placing = "door"; document.body.classList.add("placing"); }, "btn"));
   ed.append(r1);
   if (placing) ed.append(el("div", "muted", "👉 화면에서 놓을 위치를 클릭하세요"));
   const list = el("div", "list");
   for (const h of sc.hotspots) {
-    const t = h.kind === "group" ? `📖 ${GROUPS[h.group]?.part.no ?? ""} ${GROUPS[h.group]?.title || h.group}` : `🚪 → ${h.label || h.to}`;
+    const t = h.kind === "story" ? `📄 ${storyTitle(h.story)}` : h.kind === "group" ? `📖 ${GROUPS[h.group]?.part.no ?? ""} ${GROUPS[h.group]?.title || h.group}` : `🚪 → ${h.label || h.to}`;
     const b = button(`${t}  (${h.x}, ${h.y})`, () => select(h), selected === h ? "sel" : "");
     list.append(b);
   }
@@ -566,7 +582,9 @@ function renderEditor() {
   if (selected && sc.hotspots.includes(selected)) {
     const h = selected;
     ed.append(el("hr"));
-    if (h.kind === "group") {
+    if (h.kind === "story") {
+      ed.append(choice("글", String(h.story), ALL_IDS.map((id) => [String(id), `${storyTitle(id)} · ${storyAuthor(id)}`]), (v) => { h.story = +v; refresh(); renderEditor(); }));
+    } else if (h.kind === "group") {
       ed.append(choice("목차 묶음", h.group, Object.entries(GROUPS).map(([k, g]) => [k, `${g.part.no} · ${g.title}${sceneOfGroup(k) && sceneOfGroup(k) !== current.id ? " (다른 장소에 있음)" : ""}`]), (v) => { h.group = v; refresh(); renderEditor(); }));
     } else {
       ed.append(choice("이동할 장소", h.to, Object.entries(DATA.scenes).map(([k, s]) => [k, `${k} · ${s.title}`]), (v) => { h.to = v; refresh(); }));
@@ -575,7 +593,7 @@ function renderEditor() {
     ed.append(field("x (%)", h.x, (v) => { h.x = v; refresh(); }, "number"));
     ed.append(field("y (%)", h.y, (v) => { h.y = v; refresh(); }, "number"));
     const r2 = el("div", "row");
-    r2.append(button(h.kind === "group" ? "펼쳐 보기" : "이동해 보기", () => (h.kind === "group" ? openGroup(h.group) : go(h.to, { origin: h })), "btn ghost"));
+    r2.append(button(h.kind === "door" ? "이동해 보기" : "열어 보기", () => (h.kind === "group" ? openGroup(h.group) : h.kind === "story" ? openStory(h.story, groupOfStory(h.story), true) : go(h.to, { origin: h })), "btn ghost"));
     r2.append(button("삭제", () => { if (confirm("이 핫스팟을 지울까요?")) { sc.hotspots.splice(sc.hotspots.indexOf(h), 1); selected = null; refresh(); renderEditor(); } }, "btn ghost"));
     ed.append(r2);
   }

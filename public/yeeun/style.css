@@ -206,3 +206,5 @@ body.placing .scene { cursor: copy; }
   .hs-group .card .bk { min-width: 28px; height: 28px; font-size: 13px; }
   .depth .pip { width: 30px; height: 30px; font-size: 11.5px; }
 }
+.hs-story .card em { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--accent); margin-bottom: 1px; }
+.story-item .t small { display: block; font-weight: 450; font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
