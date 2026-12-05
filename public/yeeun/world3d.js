@@ -623,8 +623,132 @@ function atrium(scene) {
   };
   return { colliders, groundAt, blocked, bounds, via, update, background: 0x1d2440, exposure: 1.0, envIntensity: 0.6 };
 }
+/* ---------------- 3층 식당 ----------------
+   영상 참고: 긴 흰 테이블 여러 줄 + 흰 의자, 오른쪽 창가 롤스크린, 안쪽 벽 TV, 왼쪽 배식대, 흰 기둥.
+   x: 서(-12, 배식대) ~ 동(+12, 창) / z: 북(-9, TV) ~ 남(+9, 입구) */
+function dining(scene) {
+  const X0 = -12, X1 = 12, Z0 = -9, Z1 = 9, H = 3.2;
+  const colliders = [];
+  const floorTex = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = "#e7dfd0"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(${Math.random() > 0.5 ? "255,255,255" : "120,100,80"},.05)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.strokeStyle = "rgba(150,130,100,.25)"; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
+  }, [(X1 - X0) / 1.2, (Z1 - Z0) / 1.2]);
+  const mFloor = mat(0xffffff, { map: floorTex, roughness: 0.4, envMapIntensity: 0.5 });
+  const mWall = mat(0xf2efe9, { roughness: 0.9 });
+  const mCeil = mat(0xf6f5f1, { roughness: 0.95 });
+  const mWhite = mat(0xfbfbf8, { roughness: 0.35 });
+  const mSteel = mat(0xd6dade, { metalness: 0.85, roughness: 0.25 });
+  const mGrey = mat(0x9aa0a6, { roughness: 0.5 });
+  const mDark = mat(0x26282d, { roughness: 0.4, metalness: 0.2 });
+  const mGlass = new T.MeshPhysicalMaterial({ color: 0xe8f4ff, roughness: 0.03, transparent: true, opacity: 0.25, clearcoat: 1, depthWrite: false });
 
-const WORLDS = { sanctuary, atrium };
+  const floor = plane(X1 - X0, Z1 - Z0, mFloor, 0, 0, 0); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor); colliders.push(floor);
+  const ceil = plane(X1 - X0, Z1 - Z0, mCeil, 0, H, 0); ceil.rotation.x = Math.PI / 2; scene.add(ceil);
+  plane(X1 - X0, H, mWall, 0, H / 2, Z0, 0, scene).receiveShadow = true;
+  plane(X1 - X0, H, mWall, 0, H / 2, Z1, Math.PI, scene).receiveShadow = true;
+  plane(Z1 - Z0, H, mWall, X0, H / 2, 0, Math.PI / 2, scene).receiveShadow = true;
+  box(X1 - X0, 0.1, 0.03, mGrey, 0, 0.05, Z0 + 0.02, scene); box(0.03, 0.1, Z1 - Z0, mGrey, X0 + 0.02, 0.05, 0, scene);
+
+  /* 동쪽 창 + 롤스크린 */
+  const outTex = canvasTex(1024, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#9ec9ee"); gr.addColorStop(1, "#e8f1f7"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 90 + Math.random() * 50) { const bh = 80 + Math.random() * 120; g.fillStyle = "#c9cfd8"; g.fillRect(x, h - bh, 60, bh); g.fillStyle = "#aab2bd"; for (let y = h - bh + 8; y < h; y += 12) g.fillRect(x + 4, y, 52, 2); }
+  });
+  plane(Z1 - Z0, H, new T.MeshBasicMaterial({ map: outTex, toneMapped: false }), X1 + 0.3, H / 2, 0, -Math.PI / 2, scene);
+  plane(Z1 - Z0, H, mGlass, X1, H / 2, 0, -Math.PI / 2, scene);
+  const mBlind = mat(0xf4f1ea, { roughness: 0.95, transparent: true, opacity: 0.93, side: T.DoubleSide });
+  for (let z = Z0 + 1; z < Z1 - 0.5; z += 2.0) {
+    const drop = 0.9 + ((z * 7) % 3) * 0.45;
+    plane(1.85, drop, mBlind, X1 - 0.12, H - drop / 2 - 0.05, z + 0.45, -Math.PI / 2, scene);
+    box(0.06, 0.08, 1.9, mWhite, X1 - 0.1, H - 0.05, z + 0.45, scene);
+    box(0.14, H, 0.14, mGrey, X1 - 0.05, H / 2, z - 0.55, scene).castShadow = false;
+  }
+  box(0.3, 0.6, Z1 - Z0, mWall, X1 - 0.15, 0.3, 0, scene); // 창 아래 턱
+
+  /* 천장: 시스템 에어컨 + 둥근 조명 */
+  for (let x = -8; x <= 8; x += 5.3) for (let z = -6; z <= 6; z += 4) {
+    box(0.95, 0.06, 0.95, mat(0xe9e9e6), x, H - 0.03, z, scene).castShadow = false;
+    box(0.5, 0.065, 0.5, mGrey, x, H - 0.03, z, scene).castShadow = false;
+  }
+  const dl = new T.InstancedMesh(new T.CircleGeometry(0.13, 18), new T.MeshBasicMaterial({ color: 0xfffaf0 }), 200);
+  let n = 0; const M = new T.Matrix4(), Q = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, 0));
+  for (let x = X0 + 1.6; x < X1; x += 2.4) for (let z = Z0 + 1.2; z < Z1; z += 2.4) { M.compose(new T.Vector3(x, H - 0.01, z), Q, new T.Vector3(1, 1, 1)); dl.setMatrixAt(n++, M); }
+  dl.count = n; scene.add(dl);
+
+  /* 기둥 */
+  for (const [x, z] of [[-4.5, -3], [4.5, -3], [-4.5, 4], [4.5, 4]]) box(0.6, H, 0.6, mWhite, x, H / 2, z, scene);
+
+  /* 북쪽 벽 TV */
+  const tvTex = canvasTex(640, 360, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, "#ffd9a8"); gr.addColorStop(1, "#ffb3c7"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#5a2d1e"; g.textAlign = "center"; g.font = `700 54px ${FONT}`; g.fillText("오늘도 맛있게 드세요", w / 2, h / 2 - 10);
+    g.font = `500 30px ${SANS}`; g.fillText("예은교회 식당", w / 2, h / 2 + 50);
+  });
+  box(2.3, 1.35, 0.08, mDark, -1, 1.85, Z0 + 0.05, scene);
+  plane(2.18, 1.23, new T.MeshBasicMaterial({ map: tvTex, toneMapped: false }), -1, 1.85, Z0 + 0.1, 0, scene);
+
+  /* 서쪽 배식대 */
+  const counter = new T.Group(); counter.position.set(X0 + 0.9, 0, -1.5); scene.add(counter);
+  box(1.2, 0.9, 9, mWhite, 0, 0.45, 0, counter);
+  box(1.3, 0.05, 9.1, mSteel, 0, 0.92, 0, counter);
+  box(0.02, 0.45, 9, mGlass, 0.45, 1.25, 0, counter).castShadow = false;
+  box(0.6, 0.03, 9, mSteel, 0.2, 1.48, 0, counter);
+  const pots = [[0xd9534f, -3], [0xf0ad4e, -1.6], [0xffffff, -0.2], [0x8cc152, 1.2], [0xffffff, 2.6]];
+  for (const [c, z] of pots) { cyl(0.3, 0.28, 0.25, mSteel, -0.1, 1.06, z, counter, 20); cyl(0.27, 0.27, 0.02, mat(c, { roughness: 0.6 }), -0.1, 1.17, z, counter, 20); }
+  for (let i = 0; i < 12; i++) cyl(0.12, 0.12, 0.02, mWhite, 0.2, 0.95 + i * 0.022, 3.8, counter, 16);
+  plane(1.2, 0.3, new T.MeshBasicMaterial({ map: sign("배식대", { size: 60 }) }), X0 + 0.02, 2.2, -1.5, Math.PI / 2, scene);
+  box(0.6, 1.0, 0.5, mWhite, X0 + 0.4, 0.5, 4.2, scene); // 정수기
+  box(0.14, 0.18, 0.04, mat(0x5ab0f0), X0 + 0.68, 1.0, 4.2, scene).rotation.y = Math.PI / 2;
+
+  /* 긴 테이블 + 흰 의자 */
+  const tables = [];
+  for (const cx of [-1.6, 6.2]) for (let z = -6.6; z <= 6.8; z += 2.2) tables.push([cx, z]);
+  const LEN = 5.4;
+  const top = new T.InstancedMesh(new T.BoxGeometry(LEN, 0.04, 0.78), mWhite, tables.length);
+  const legI = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.72, 0.6), mGrey, tables.length * 2);
+  const seats = [];
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
+  tables.forEach(([x, z], i) => {
+    m4.compose(new T.Vector3(x, 0.74, z), q, one); top.setMatrixAt(i, m4);
+    m4.compose(new T.Vector3(x - LEN / 2 + 0.2, 0.36, z), q, one); legI.setMatrixAt(i * 2, m4);
+    m4.compose(new T.Vector3(x + LEN / 2 - 0.2, 0.36, z), q, one); legI.setMatrixAt(i * 2 + 1, m4);
+    for (let k = 0; k < 6; k++) for (const s of [-1, 1]) seats.push([x - LEN / 2 + 0.45 + k * 0.9, z + s * 0.62, s]);
+  });
+  const seatI = new T.InstancedMesh(new T.BoxGeometry(0.42, 0.04, 0.4), mWhite, seats.length);
+  const backI = new T.InstancedMesh(new T.BoxGeometry(0.42, 0.38, 0.03), mWhite, seats.length);
+  const cLegI = new T.InstancedMesh(new T.CylinderGeometry(0.015, 0.015, 0.45, 6), mWhite, seats.length * 4);
+  seats.forEach(([x, z, s], i) => {
+    m4.compose(new T.Vector3(x, 0.45, z), q, one); seatI.setMatrixAt(i, m4);
+    m4.compose(new T.Vector3(x, 0.68, z + s * 0.2), q, one); backI.setMatrixAt(i, m4);
+    [[-0.18, -0.17], [0.18, -0.17], [-0.18, 0.17], [0.18, 0.17]].forEach(([lx, lz], k) => { m4.compose(new T.Vector3(x + lx, 0.225, z + lz), q, one); cLegI.setMatrixAt(i * 4 + k, m4); });
+  });
+  for (const im of [top, legI, seatI, backI, cLegI]) { im.castShadow = im.receiveShadow = true; scene.add(im); }
+  // 테이블 위 물티슈·컵 조금
+  for (let i = 0; i < tables.length; i += 2) { const [x, z] = tables[i]; box(0.2, 0.08, 0.12, mat(0x9fd3f0), x + 1.2, 0.8, z, scene); }
+
+  /* 남쪽 입구 문 + 계단 표지 */
+  box(1.0, 2.2, 0.06, mWhite, -9.5, 1.1, Z1 - 0.04, scene);
+  box(0.04, 0.3, 0.05, mSteel, -9.1, 1.0, Z1 - 0.09, scene);
+  plane(0.9, 0.36, new T.MeshBasicMaterial({ map: sign("식당 CAFETERIA", { w: 512, h: 200, bg: "#5a4637", fg: "#fff", size: 54, border: null }) }), -7.8, 2.0, Z1 - 0.02, Math.PI, scene);
+  // 카트
+  box(0.7, 0.85, 0.5, mWhite, 10.2, 0.5, 6.5, scene);
+
+  scene.add(new T.HemisphereLight(0xfffaf0, 0xb8a98f, 1.0));
+  const sun = new T.DirectionalLight(0xfff4e2, 1.1);
+  sun.position.set(14, 10, -4); sun.target.position.set(0, 0, 0);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 1, far: 40 });
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 4;
+  scene.add(sun, sun.target);
+  for (const [x, z] of [[-6, -4], [3, -4], [-6, 4], [3, 4]]) { const p = new T.PointLight(0xfff0d8, 4, 9, 1.6); p.position.set(x, H - 0.4, z); scene.add(p); }
+
+  const groundAt = () => 0;
+  const bounds = { minX: X0 + 1.8, maxX: X1 - 0.6, minZ: Z0 + 0.6, maxZ: Z1 - 0.5 };
+  return { colliders, groundAt, bounds, update() {}, background: 0xe8f1f7, exposure: 0.92, envIntensity: 0.5 };
+}
+
+const WORLDS = { sanctuary, atrium, dining };
 
 export function buildWorld(THREE, renderer, name) {
   T = THREE;

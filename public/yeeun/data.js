@@ -609,16 +609,18 @@ window.YEEUN = {
 
     /* ---------- 3층 ---------- */
     dining: {
-      floor: "3F", title: "식당", type: "flat", art: "dining", image: null,
+      floor: "3F", title: "식당", type: "3d", world: "dining", art: "dining", image: null,
+      view: { pos: [-8.6, 1.65, 7.4], look: [3, 1.2, -9] },
       caption: "\"밥 먹고 가요.\" 이 교회에서 가장 많이 들은 말.",
       hotspots: [
-        { id: "h-di-1", kind: "group", group: "3-2", x: 45, y: 63 },
-        { id: "h-di-2", kind: "group", group: "3-3", x: 74, y: 30 },
-        { id: "h-di-3", kind: "group", group: "3-4", x: 20, y: 34 },
-        { id: "h-di-up", kind: "door", to: "rooftop", label: "계단 위로 · 옥상", x: 92, y: 60 },
-        { id: "h-di-down", kind: "door", to: "hall2", label: "계단 아래로 · 2층", x: 8, y: 86 },
+        { id: "h-di-1", kind: "group", group: "3-2", p: [-10.8, 1.9, -2.4] },
+        { id: "h-di-2", kind: "group", group: "3-3", p: [-1.6, 1.4, -2.2] },
+        { id: "h-di-3", kind: "group", group: "3-4", p: [9.5, 1.8, 2] },
+        { id: "h-di-up", kind: "door", to: "rooftop", label: "계단 위로 · 옥상", p: [-6.6, 1.5, 2.4] },
+        { id: "h-di-down", kind: "door", to: "hall2", label: "계단 아래로 · 2층", p: [-8.4, 0.5, 2.6] },
       ],
     },
+
 
     /* ---------- 4층 ---------- */
     rooftop: {
