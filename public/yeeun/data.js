@@ -395,20 +395,24 @@ window.YEEUN = {
     },
 
     /* ---------- 로비층 ---------- */
+    /* 로비 · 1층 · 2층은 가운데가 뚫린 하나의 3D 공간(world: "atrium")
+       x: 서(-15) ~ 동(+15) / z: 북쪽 통유리창(-11) ~ 대예배실 문(+11) / 바닥 높이: 로비 0, 1층 4.5, 2층 9 */
     lobby: {
-      floor: "L", title: "로비", type: "flat", art: "lobby", image: null,
+      floor: "L", title: "로비", type: "3d", world: "atrium", art: "lobby", image: null,
+      view: { pos: [-1.5, 1.65, -7.2], look: [1, 4.2, 11] },
       caption: "고개를 들면 2층까지 한눈에 뚫려 있습니다.",
       hotspots: [
-        { id: "h-lob-1", kind: "group", group: "1-3", x: 30, y: 74 },
-        { id: "h-lob-2", kind: "group", group: "1-4", x: 16, y: 40 },
-        { id: "h-lob-3", kind: "group", group: "2-3", x: 34, y: 24 },
-        { id: "h-lob-sanct", kind: "door", to: "sanctuary", label: "대예배실로", x: 50, y: 55 },
-        { id: "h-lob-up", kind: "door", to: "floor1", label: "계단 위로 · 1층", x: 84, y: 42 },
-        { id: "h-lob-down", kind: "door", to: "hallB1", label: "계단 아래로 · B1", x: 86, y: 72 },
-        { id: "h-lob-roof", kind: "door", to: "hall2", label: "올려다보기 · 2층", x: 70, y: 18 },
-        { id: "h-lob-out", kind: "door", to: "exterior", label: "밖으로", x: 6, y: 88 },
+        { id: "h-lob-1", kind: "group", group: "1-3", p: [-13.2, 1.6, 0] },
+        { id: "h-lob-2", kind: "group", group: "1-4", p: [-5.5, 1.9, 5.5] },
+        { id: "h-lob-3", kind: "group", group: "2-3", p: [5.2, 2.0, 10.2] },
+        { id: "h-lob-sanct", kind: "door", to: "sanctuary", label: "대예배실로", p: [0, 1.4, 10.6] },
+        { id: "h-lob-up", kind: "door", to: "floor1", label: "계단 위로 · 1층", p: [14.6, 1.9, 6.2] },
+        { id: "h-lob-down", kind: "door", to: "hallB1", label: "계단 아래로 · B1", p: [14.6, 0.7, 8] },
+        { id: "h-lob-roof", kind: "door", to: "hall2", label: "올려다보기 · 2층", p: [0, 8.2, -1] },
+        { id: "h-lob-out", kind: "door", to: "exterior", label: "밖으로", p: [3.6, 0.05, -3.6] },
       ],
     },
+
     /* 대예배실 · 강단 앞 · 설교단 은 하나의 3D 공간(world: "sanctuary") 안의 세 시점입니다.
        view: 눈 위치(pos)와 바라보는 곳(look), hotspots 의 p: 3D 좌표 [x, 높이, z] (단위 m)
        x: 왼쪽(-) 오른쪽(+) / z: 강단(-15) ~ 뒤쪽 입구(+12) / 강단 높이 0.9 / 회중석은 z -5.4부터 1m마다 0.28m씩 높아지는 계단식 */
@@ -508,17 +512,19 @@ window.YEEUN = {
 
     /* ---------- 1층 ---------- */
     floor1: {
-      floor: "1F", title: "1층 자판기 앞", type: "flat", art: "floor1", image: null,
+      floor: "1F", title: "1층 자판기 라운지", type: "3d", world: "atrium", art: "floor1", image: null,
+      view: { pos: [12.6, 6.15, -2.5], look: [-8, 5.3, 8] },
       caption: "자판기 앞에서 시작된 대화가 많습니다.",
       hotspots: [
-        { id: "h-f1-1", kind: "group", group: "6-1", x: 17, y: 30 },
-        { id: "h-f1-2", kind: "group", group: "7-1", x: 50, y: 24 },
-        { id: "h-f1-out", kind: "door", to: "parking", label: "주차장으로 나가기", x: 50, y: 52 },
-        { id: "h-f1-wc", kind: "door", to: "wc1M", label: "남자 화장실", x: 63.8, y: 56 },
-        { id: "h-f1-up", kind: "door", to: "hall2", label: "계단 위로 · 2층", x: 86, y: 42 },
-        { id: "h-f1-down", kind: "door", to: "lobby", label: "계단 아래로 · 로비", x: 86, y: 72 },
+        { id: "h-f1-1", kind: "group", group: "6-1", p: [-6.6, 6.2, 8.4] },
+        { id: "h-f1-2", kind: "group", group: "7-1", p: [3.4, 7.0, 10.4] },
+        { id: "h-f1-out", kind: "door", to: "parking", label: "주차장으로 나가기", p: [-14.6, 6.0, 0] },
+        { id: "h-f1-wc", kind: "door", to: "wc1M", label: "남자 화장실", p: [14.6, 5.8, -1.5] },
+        { id: "h-f1-up", kind: "door", to: "hall2", label: "계단 위로 · 2층", p: [14.6, 6.4, 6.2] },
+        { id: "h-f1-down", kind: "door", to: "lobby", label: "계단 아래로 · 로비", p: [14.6, 5.2, 8] },
       ],
     },
+
     parking: {
       floor: "1F", title: "주차장", type: "flat", art: "parking", image: null,
       caption: "예배가 끝나면, 사람들은 여기서 다시 세상으로 흩어집니다.",
@@ -541,20 +547,22 @@ window.YEEUN = {
 
     /* ---------- 2층 ---------- */
     hall2: {
-      floor: "2F", title: "2층 복도", type: "flat", art: "hall2", image: null,
+      floor: "2F", title: "2층 복도", type: "3d", world: "atrium", art: "hall2", image: null,
+      view: { pos: [-12.6, 10.65, -2.6], look: [8, 9.9, 9] },
       caption: "기록과 기도와 회의가 있는 층.",
       hotspots: [
-        { id: "h-2-office1", kind: "door", to: "office", label: "원로목사님 목양실", x: 8.8, y: 65.3 },
-        { id: "h-2-office2", kind: "door", to: "office", label: "담임목사님 목양실", x: 22.5, y: 59.6 },
-        { id: "h-2-archive", kind: "door", to: "archive", label: "문서실", x: 91.3, y: 65.3 },
-        { id: "h-2-meeting", kind: "door", to: "meeting", label: "회의실", x: 77.5, y: 59.6 },
-        { id: "h-2-wcm", kind: "door", to: "wc2M", label: "남자 화장실", x: 45.9, y: 52 },
-        { id: "h-2-wcw", kind: "door", to: "wc2W", label: "여자 화장실", x: 54.1, y: 52 },
-        { id: "h-2-atrium", kind: "door", to: "lobby", label: "난간 너머 로비 내려다보기", x: 30, y: 86 },
-        { id: "h-2-up", kind: "door", to: "dining", label: "계단 위로 · 3층", x: 64, y: 78 },
-        { id: "h-2-down", kind: "door", to: "floor1", label: "계단 아래로 · 1층", x: 76, y: 86 },
+        { id: "h-2-office1", kind: "door", to: "office", label: "원로목사님 목양실", p: [-10, 10.3, 10.6] },
+        { id: "h-2-office2", kind: "door", to: "office", label: "담임목사님 목양실", p: [-5.6, 10.3, 10.6] },
+        { id: "h-2-archive", kind: "door", to: "archive", label: "문서실", p: [-14.6, 10.3, 3] },
+        { id: "h-2-meeting", kind: "door", to: "meeting", label: "회의실", p: [14.6, 10.3, -3] },
+        { id: "h-2-wcm", kind: "door", to: "wc2M", label: "남자 화장실", p: [2.4, 10.3, 10.6] },
+        { id: "h-2-wcw", kind: "door", to: "wc2W", label: "여자 화장실", p: [5.2, 10.3, 10.6] },
+        { id: "h-2-atrium", kind: "door", to: "lobby", label: "난간 너머 로비 내려다보기", p: [-7.2, 9.4, -1.2] },
+        { id: "h-2-up", kind: "door", to: "dining", label: "계단 위로 · 3층", p: [14.6, 10.9, 6.2] },
+        { id: "h-2-down", kind: "door", to: "floor1", label: "계단 아래로 · 1층", p: [14.6, 9.7, 8] },
       ],
     },
+
     office: {
       floor: "2F", title: "목양실", type: "flat", art: "office", image: null,
       caption: "이 방의 소파에 앉았다 간 사람들의 이야기.",

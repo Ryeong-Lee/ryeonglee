@@ -281,6 +281,7 @@ async function worldLayer(layer, sc) {
   renderer.domElement.className = "pano";
   layer.append(renderer.domElement);
   const W = WORLD_MOD.buildWorld(THREE, renderer, sc.world);
+  if (W.exposure) renderer.toneMappingExposure = W.exposure;
   const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 120);
   camera.rotation.order = "YXZ";
   const overlay = el("div", "overlay");
@@ -314,7 +315,8 @@ async function worldLayer(layer, sc) {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
     if (anim) {
       const k = Math.min(1, (t - anim.t0) / anim.ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      pos.lerpVectors(anim.p0, anim.p1, e);
+      if (anim.via) { const u = 1 - e; pos.set(0, 0, 0).addScaledVector(anim.p0, u * u).addScaledVector(anim.via, 2 * u * e).addScaledVector(anim.p1, e * e); }
+      else pos.lerpVectors(anim.p0, anim.p1, e);
       let dy = anim.y1 - anim.y0; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI;
       yaw = anim.y0 + dy * e; pitch = anim.x0 + (anim.x1 - anim.x0) * e;
       bob += dt * 9 * (1 - Math.abs(2 * k - 1));
@@ -325,10 +327,12 @@ async function worldLayer(layer, sc) {
       const turn = (keys.has("arrowleft") ? 1 : 0) - (keys.has("arrowright") ? 1 : 0);
       yaw += turn * dt * 1.6;
       const sp = 3.2 * dt;
+      const px = pos.x, pz = pos.z;
       pos.x += (-Math.sin(yaw) * f + Math.cos(yaw) * sd) * sp;
       pos.z += (-Math.cos(yaw) * f - Math.sin(yaw) * sd) * sp;
       clampPos();
-      pos.y += (W.groundAt(pos.x, pos.z) + EYE - pos.y) * Math.min(1, dt * 10);
+      if (W.blocked?.(pos.x, pos.z, pos.y)) { pos.x = px; pos.z = pz; }
+      pos.y += (W.groundAt(pos.x, pos.z, pos.y) + EYE - pos.y) * Math.min(1, dt * 10);
       if (f || sd) bob += dt * 9;
     }
     camera.position.copy(pos); camera.position.y += Math.sin(bob) * 0.035;
@@ -356,7 +360,8 @@ async function worldLayer(layer, sc) {
   addEventListener("keydown", kd); addEventListener("keyup", ku); addEventListener("blur", () => keys.clear());
   const fly = (p1, look, ms = 1400) => new Promise((res) => {
     const d = new THREE.Vector3().fromArray(look).sub(new THREE.Vector3().fromArray(p1));
-    anim = { t0: performance.now(), ms, p0: pos.clone(), p1: new THREE.Vector3().fromArray(p1), y0: yaw, x0: pitch, y1: Math.atan2(-d.x, -d.z), x1: Math.atan2(d.y, Math.hypot(d.x, d.z)), res };
+    const v = W.via?.(pos.toArray(), p1);
+    anim = { t0: performance.now(), ms, via: v ? new THREE.Vector3().fromArray(v) : null, p0: pos.clone(), p1: new THREE.Vector3().fromArray(p1), y0: yaw, x0: pitch, y1: Math.atan2(-d.x, -d.z), x1: Math.atan2(d.y, Math.hypot(d.x, d.z)), res };
   });
   const hitAll = (cx, cy, list) => {
     ray.setFromCamera(new THREE.Vector2((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
@@ -371,12 +376,14 @@ async function worldLayer(layer, sc) {
     click(cx, cy) {
       const hit = hitAll(cx, cy, W.colliders);
       if (!hit) return;
+      if (Math.abs(hit.point.y - W.groundAt(hit.point.x, hit.point.z, pos.y)) > 0.7) return; // 다른 층 바닥은 걸어서 못 감
+      if (W.blocked?.(hit.point.x, hit.point.z, pos.y)) return;
       const target = new THREE.Vector3(hit.point.x, 0, hit.point.z);
       const dir = target.clone().sub(new THREE.Vector3(pos.x, 0, pos.z));
       const len = dir.length(); if (len < 0.3) return;
       const stop = target.clone().sub(dir.normalize().multiplyScalar(Math.min(0.8, len * 0.3)));
       const b = W.bounds; stop.x = Math.min(b.maxX, Math.max(b.minX, stop.x)); stop.z = Math.min(b.maxZ, Math.max(b.minZ, stop.z));
-      stop.y = W.groundAt(stop.x, stop.z) + EYE;
+      stop.y = W.groundAt(stop.x, stop.z, pos.y) + EYE;
       const look = stop.clone().add(new THREE.Vector3(-Math.sin(yaw), Math.tan(pitch) * 0.5, -Math.cos(yaw)).multiplyScalar(5));
       look.lerp(new THREE.Vector3(hit.point.x, stop.y, hit.point.z).add(dir.multiplyScalar(4)), 0.5);
       showRipple(cx, cy);
