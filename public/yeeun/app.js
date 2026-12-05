@@ -343,7 +343,7 @@ async function worldLayer(layer, sc) {
     for (const [n, h] of els) {
       if (!h.p) { n.style.display = "none"; continue; }
       const q = project(h.p);
-      const show = q.front && q.dist < 34;
+      const show = q.front && q.dist < 42;
       n.style.display = show ? "" : "none";
       if (show) {
         const s = Math.max(0.55, Math.min(1.05, 7 / q.dist));

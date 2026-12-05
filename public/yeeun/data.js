@@ -451,47 +451,56 @@ window.YEEUN = {
     },
 
     /* ---------- B1 ---------- */
+    /* B1 은 하나의 3D 공간(world: "b1"). x: 서(-20, 계단·엘리베이터) ~ 동(+20) / z: 북쪽 방(-11~0) · 복도(0~3) · 남쪽 방(3~11) */
     hallB1: {
-      floor: "B1", title: "B1 복도", type: "flat", art: "hallB1", image: null,
+      floor: "B1", title: "B1 복도", type: "3d", world: "b1", art: "hallB1", image: null,
+      view: { pos: [12.5, 1.6, 1.6], look: [-20, 1.3, 1.2] },
       caption: "아이들 목소리와 찬양 연습 소리가 섞이는 층.",
       hotspots: [
-        { id: "h-b1-chapel", kind: "door", to: "chapelB1", label: "소예배실", x: 8.8, y: 65.3 },
-        { id: "h-b1-choir", kind: "door", to: "choir", label: "성가대실", x: 22.5, y: 59.6 },
-        { id: "h-b1-multiA", kind: "door", to: "multi", label: "다목적실 A", x: 91.3, y: 65.3 },
-        { id: "h-b1-multiB", kind: "door", to: "multi", label: "다목적실 B", x: 77.5, y: 59.6 },
-        { id: "h-b1-wcm", kind: "door", to: "wcB1M", label: "남자 화장실", x: 45.9, y: 52 },
-        { id: "h-b1-wcw", kind: "door", to: "wcB1W", label: "여자 화장실", x: 54.1, y: 52 },
-        { id: "h-b1-up", kind: "door", to: "lobby", label: "계단 위로 · 로비", x: 50, y: 80 },
+        { id: "h-b1-chapel", kind: "door", to: "chapelB1", label: "소예배실", p: [-12, 1.3, 0.3] },
+        { id: "h-b1-choir", kind: "door", to: "choir", label: "성가대실", p: [0, 1.3, 0.3] },
+        { id: "h-b1-multiA", kind: "door", to: "multi", label: "다목적실 A", p: [8, 1.3, 0.3] },
+        { id: "h-b1-multiB", kind: "door", to: "multi", label: "다목적실 B", p: [-6, 1.3, 2.7] },
+        { id: "h-b1-wcm", kind: "door", to: "wcB1M", label: "남자 화장실", p: [-1.5, 1.3, 2.7] },
+        { id: "h-b1-wcw", kind: "door", to: "wcB1W", label: "여자 화장실", p: [3.5, 1.3, 2.7] },
+        { id: "h-b1-up", kind: "door", to: "lobby", label: "계단 위로 · 로비", p: [-19.4, 1.4, 4.2] },
       ],
     },
+
     chapelB1: {
-      floor: "B1", title: "소예배실", type: "flat", art: "chapelB1", image: null,
+      floor: "B1", title: "소예배실", type: "3d", world: "b1", art: "chapelB1", image: null,
+      view: { pos: [-9.2, 1.6, -1.2], look: [-12.5, 1.3, -11] },
       caption: "별점과 달란트, 그리고 청소 후의 나눔.",
       hotspots: [
-        { id: "h-ch-1", kind: "group", group: "5-1", x: 20, y: 28 },
-        { id: "h-ch-2", kind: "group", group: "5-2", x: 64, y: 66 },
-        { id: "h-ch-back", kind: "door", to: "hallB1", label: "복도로", x: 6, y: 88 },
+        { id: "h-ch-1", kind: "group", group: "5-1", p: [-14.2, 2.4, -10.6] },
+        { id: "h-ch-2", kind: "group", group: "5-2", p: [-8.6, 1.1, -6.4] },
+        { id: "h-ch-back", kind: "door", to: "hallB1", label: "복도로", p: [-5.4, 1.1, -3.4] },
       ],
     },
+
     choir: {
-      floor: "B1", title: "성가대실", type: "flat", art: "choir", image: null,
+      floor: "B1", title: "성가대실", type: "3d", world: "b1", art: "choir", image: null,
+      view: { pos: [0.4, 1.6, -0.9], look: [-0.4, 1.2, -11] },
       caption: "가운을 입기 전, 한 번 더 맞춰 보는 화음.",
       hotspots: [
-        { id: "h-cho-1", kind: "story", story: 235, x: 44, y: 44 },
-        { id: "h-cho-2", kind: "story", story: 122, x: 82, y: 26 },
-        { id: "h-cho-back", kind: "door", to: "hallB1", label: "복도로", x: 6, y: 88 },
+        { id: "h-cho-1", kind: "story", story: 235, p: [-1.8, 1.3, -6.2] },
+        { id: "h-cho-2", kind: "story", story: 122, p: [1.8, 1.8, -9.8] },
+        { id: "h-cho-back", kind: "door", to: "hallB1", label: "복도로", p: [2.8, 1.0, -2.6] },
       ],
     },
+
     multi: {
-      floor: "B1", title: "다목적실 A·B", type: "flat", art: "multi", image: null,
+      floor: "B1", title: "다목적실 A·B", type: "3d", world: "b1", art: "multi", image: null,
+      view: { pos: [8.2, 1.6, -1.0], look: [14, 1.3, -11] },
       caption: "수련회 짐과 감자 상자가 쌓였다 비워지는 방.",
       hotspots: [
-        { id: "h-mu-1", kind: "group", group: "4-2", x: 50, y: 30 },
-        { id: "h-mu-2", kind: "group", group: "4-3", x: 81, y: 62 },
-        { id: "h-mu-3", kind: "group", group: "4-4", x: 28, y: 80 },
-        { id: "h-mu-back", kind: "door", to: "hallB1", label: "복도로", x: 6, y: 88 },
+        { id: "h-mu-1", kind: "group", group: "4-2", p: [11.5, 2.2, -10.6] },
+        { id: "h-mu-2", kind: "group", group: "4-3", p: [16.5, 1.3, -5] },
+        { id: "h-mu-3", kind: "group", group: "4-4", p: [7, 1.2, -6.5] },
+        { id: "h-mu-back", kind: "door", to: "hallB1", label: "복도로", p: [5.6, 1.0, -2.8] },
       ],
     },
+
     wcB1W: {
       floor: "B1", title: "B1 여자 화장실", type: "flat", art: "restroomW", image: null,
       caption: "시크한 얼굴, 따뜻한 손.",
