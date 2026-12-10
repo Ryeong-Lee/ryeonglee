@@ -1421,10 +1421,10 @@ function person(rand) {
    facing: "side"(오른쪽을 향해 걷는 옆모습 — 화면 기준 방향에 맞춰 좌우 반전) | "front" | "back" */
 const PHOTOS = {
   walk_a: { frames: 8, aspect: 0.514, h: 1.74, facing: "side" },
-  walk_b: { frames: 7, aspect: 0.547, h: 1.72, facing: "side" },
-  walk_c: { frames: 7, aspect: 0.481, h: 1.72, facing: "front" },
+  walk_b: { frames: 7, aspect: 0.553, h: 1.72, facing: "side" },
+  walk_c: { frames: 7, aspect: 0.476, h: 1.72, facing: "front" },
   walk_d: { frames: 5, aspect: 0.453, h: 1.63, facing: "back" },
-  st_black: { aspect: 0.352, h: 1.72 }, st_tangerine: { aspect: 0.305, h: 1.75 }, sit_pair: { aspect: 0.746, h: 1.0 },
+  st_black: { aspect: 0.384, h: 1.72 }, st_tangerine: { aspect: 0.305, h: 1.75 }, sit_pair: { aspect: 0.746, h: 1.0 },
   st_vest: { aspect: 0.512, h: 1.6 }, st_boys: { aspect: 0.555, h: 1.62 }, st_navy: { aspect: 0.421, h: 1.74 },
   st_coat: { aspect: 0.457, h: 1.76 }, st_phone: { aspect: 0.373, h: 1.64 }, st_teen: { aspect: 0.302, h: 1.7 },
 };
@@ -1434,7 +1434,7 @@ function photoPerson(sp) {
   let tex = texCache[sp.photo];
   if (!tex) { tex = texCache[sp.photo] = new T.TextureLoader().load(`people/${sp.photo}.webp`); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; }
   const map = frames > 1 ? tex.clone() : tex; map.repeat.set(1 / frames, 1); map.needsUpdate = true;
-  const m = new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.25, side: T.DoubleSide, toneMapped: false, color: new T.Color(sp.tint ?? 0.93, sp.tint ?? 0.93, sp.tint ?? 0.93) });
+  const m = new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.25, side: T.DoubleSide, toneMapped: false, color: new T.Color(sp.tint ?? 0.97, sp.tint ?? 0.97, sp.tint ?? 0.97) });
   const H = (sp.h ?? info.h), geo = new T.PlaneGeometry(H * info.aspect, H); geo.translate(0, H / 2, 0);
   const g = new T.Group(), mesh = new T.Mesh(geo, m); g.add(mesh);
   const blob = new T.Mesh(new T.CircleGeometry(H * info.aspect * 0.42, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
