@@ -320,7 +320,7 @@ function sanctuary(scene) {
     screenGlow.intensity = 13 + Math.sin(k * 0.8) * 1.5;
   };
   const people = [
-    { path: [[0.3, 11.2], [0.3, -4.6]], speed: 0.7 },
+    { photo: "walk_d", path: [[0.3, 11.2], [0.3, -4.6]], oneway: true, speed: 0.7 },
     { path: [[-6, 2.1], [-8, 2.1]], loop: false, speed: 0.4 },
     ...[[-4.2, 1], [-6.5, 1], [5.2, 2], [3.6, 4], [4.1, 4], [-3, 5], [7.5, 7], [-8.2, 8], [-7.6, 8], [4.4, 10], [-2.6, 3]].map(([x, r]) => ({ path: [[x, Z0 + r * SP - 0.02]], sit: true, face: Math.PI })),
   ];
@@ -613,10 +613,12 @@ function atrium(scene) {
     star.rotation.y = k * 0.8;
   };
   const people = [
-    { path: [[-11, 0, -7], [-11, 0, 8], [10, 0, 8], [10, 0, -7]], loop: true },
-    { path: [[-3, 0, 6.5], [6, 0, 6.5]] },
-    { path: [[-10, 4.5, -8], [-10, 4.5, 6], [9, 4.5, 6]], speed: 0.8 },
-    { path: [[-6, 4.5, 8.6], [3, 4.5, 8.6]] },
+    { photo: "walk_b", path: [[-11, 0, -7], [-11, 0, 8], [10, 0, 8], [10, 0, -7]], loop: true },
+    { photo: "walk_a", path: [[-3, 0, 6.5], [6, 0, 6.5]] },
+    { photo: "walk_a", path: [[-10, 4.5, -8], [-10, 4.5, 6], [9, 4.5, 6]], speed: 0.8 },
+    { photo: "walk_b", path: [[-6, 4.5, 8.6], [3, 4.5, 8.6]] },
+    { photo: "st_boys", path: [[-8.6, 4.5, 5.2]] },
+    { photo: "st_navy", path: [[4.2, 4.5, 8.8]] },
     { path: [[-5.8, 4.5, 7.6]], sit: true, face: Math.PI },
   ];
   return { colliders, groundAt, blocked, bounds, via, update, people, background: 0x1d2440, exposure: 1.0, envIntensity: 0.6 };
@@ -744,8 +746,9 @@ function dining(scene) {
   const groundAt = () => 0;
   const bounds = { minX: X0 + 1.8, maxX: X1 - 0.6, minZ: Z0 + 0.6, maxZ: Z1 - 0.5 };
   const people = [
-    { path: [[-5, 7.6], [-5, -7.6]], speed: 0.8 },
-    { path: [[2.4, -7.6], [2.4, 7.6], [9, 7.6]] },
+    { photo: "walk_a", path: [[-5, 7.6], [-5, -7.6]], speed: 0.8 },
+    { photo: "walk_b", path: [[2.4, -7.6], [2.4, 7.6], [9, 7.6]] },
+    { photo: "st_vest", path: [[-9.6, 5.6]] },
     { path: [[-9.8, -4], [-9.8, 3]], speed: 0.6 },
     ...[[-2.3, -4.4], [-0.9, -2.2], [-2.3, 2.2], [5.5, -4.4], [6.9, 0], [5.5, 4.4]].map(([x, z], i) => ({ path: [[x, z]], sit: true, face: i % 2 ? -Math.PI / 2 : Math.PI / 2 })),
   ];
@@ -956,8 +959,10 @@ function b1(scene) {
   const blocked = (x, z) => !rects.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d);
   const bounds = { minX: X0 + 0.4, maxX: X1 - 0.4, minZ: ZN + 0.4, maxZ: ZS - 0.4 };
   const people = [
-    { path: [[-18, 1.2], [18, 1.2]], speed: 0.85 },
-    { path: [[14, 1.9], [-8, 1.9]], speed: 1.0 },
+    { photo: "walk_c", path: [[-18, 1.9], [10.6, 1.9]], oneway: true, speed: 0.85 },
+    { photo: "walk_d", path: [[11, 1.0], [-17, 1.0]], oneway: true, speed: 0.8 },
+    { photo: "st_coat", path: [[-3.2, 1.0]] },
+    { photo: "st_teen", path: [[5.6, 2.3]] },
     { path: [[-12, 0.6], [-12, -5]], speed: 0.6 },
     { path: [[-14.5, -6.5]], sit: true, face: Math.PI * 0.85 },
     { path: [[-9.5, -6.8]], sit: true, face: -Math.PI * 0.85 },
@@ -1102,8 +1107,9 @@ function floor2(scene) {
   const blocked = (x, z) => !(x > XL + 0.3 && x < XR - 0.3 && z > ZG + 0.35 && z < ZE - 0.4);
   const bounds = { minX: XL + 0.3, maxX: XR - 0.3, minZ: ZG + 0.35, maxZ: ZE - 0.4 };
   const people = [
-    { path: [[0.35, 2.8], [0.35, -10.6]], speed: 0.75 },
-    { path: [[-0.4, -8], [-0.4, -1]], speed: 0.6 },
+    { photo: "walk_d", path: [[0.35, 1.2], [0.35, -10.8]], oneway: true, speed: 0.75 },
+    { photo: "walk_c", path: [[-0.35, -10.8], [-0.35, 1.6]], oneway: true, speed: 0.7 },
+    { photo: "st_phone", path: [[0.55, -7.2]] },
   ];
   return { colliders, groundAt: () => 0, blocked, bounds, update() {}, people, background: 0xeeeae2, exposure: 0.9, envIntensity: 0.6 };
 }
@@ -1312,12 +1318,13 @@ function lobbyL(scene) {
   };
   const bounds = { minX: X0 + 0.5, maxX: X1 - 0.5, minZ: Z0 - VD + 0.3, maxZ: Z1 - 0.5 };
   const people = [
-    { path: [[0.5, -7.6], [0.5, -4], [-1.5, 3.5], [1.5, 4.6]], speed: 0.8 },
-    { path: [[-6.2, -3.5], [-6.2, 3], [-3, 4.2]], speed: 0.7 },
-    { path: [[5.5, -4.5], [5.5, 2], [3, 4.5]], speed: 0.9 },
-    { path: [[-6.9, 4.4]], sit: true, face: Math.PI / 2 + 0.2 },
-    { path: [[-3.6, 2.6]], face: -2.5 },
-    { path: [[6.6, 2.2]], face: -Math.PI / 2 },
+    { photo: "walk_a", path: [[-6, -3.8], [2.5, -0.6]], speed: 0.8 },
+    { photo: "walk_c", path: [[-2.5, 5.0], [2.6, -1.8]], oneway: true, speed: 0.75 },
+    { photo: "walk_d", path: [[0.5, -7.4], [-1.2, 5.0]], oneway: true, speed: 0.8 },
+    { photo: "st_black", path: [[-3.7, 4.3]] },
+    { photo: "st_tangerine", path: [[6.5, 2.3]] },
+    { photo: "sit_pair", path: [[6.9, -0.4]] },
+    { photo: "st_vest", path: [[-6.7, -2.2]] },
     { path: [[-5.6, Y1, -4.5], [-5.6, Y1, 4], [5, Y1, 4], [5, Y1, -2.4]], speed: 0.7 },
     { path: [[-6, Y1, -1.2]], sit: true, face: Math.PI / 2 },
   ];
@@ -1410,16 +1417,51 @@ function person(rand) {
   g.traverse((m) => { if (m.isMesh) { m.castShadow = true; } });
   return { g, legs, arms, headG };
 }
+/* 영상에서 오려낸 실제 사람 (people/*.webp). 걷는 사람은 가로로 이어 붙인 프레임을 넘겨 걸음을 보여 줍니다.
+   facing: "side"(오른쪽을 향해 걷는 옆모습 — 화면 기준 방향에 맞춰 좌우 반전) | "front" | "back" */
+const PHOTOS = {
+  walk_a: { frames: 8, aspect: 0.514, h: 1.74, facing: "side" },
+  walk_b: { frames: 7, aspect: 0.547, h: 1.72, facing: "side" },
+  walk_c: { frames: 7, aspect: 0.481, h: 1.72, facing: "front" },
+  walk_d: { frames: 5, aspect: 0.453, h: 1.63, facing: "back" },
+  st_black: { aspect: 0.352, h: 1.72 }, st_tangerine: { aspect: 0.305, h: 1.75 }, sit_pair: { aspect: 0.746, h: 1.0 },
+  st_vest: { aspect: 0.512, h: 1.6 }, st_boys: { aspect: 0.555, h: 1.62 }, st_navy: { aspect: 0.421, h: 1.74 },
+  st_coat: { aspect: 0.457, h: 1.76 }, st_phone: { aspect: 0.373, h: 1.64 }, st_teen: { aspect: 0.302, h: 1.7 },
+};
+const texCache = {};
+function photoPerson(sp) {
+  const info = PHOTOS[sp.photo], frames = info.frames || 1;
+  let tex = texCache[sp.photo];
+  if (!tex) { tex = texCache[sp.photo] = new T.TextureLoader().load(`people/${sp.photo}.webp`); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; }
+  const map = frames > 1 ? tex.clone() : tex; map.repeat.set(1 / frames, 1); map.needsUpdate = true;
+  const m = new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.25, side: T.DoubleSide, toneMapped: false, color: new T.Color(sp.tint ?? 0.93, sp.tint ?? 0.93, sp.tint ?? 0.93) });
+  const H = (sp.h ?? info.h), geo = new T.PlaneGeometry(H * info.aspect, H); geo.translate(0, H / 2, 0);
+  const g = new T.Group(), mesh = new T.Mesh(geo, m); g.add(mesh);
+  const blob = new T.Mesh(new T.CircleGeometry(H * info.aspect * 0.42, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.012; blob.scale.y = 0.55; g.add(blob);
+  const P = { g, mesh, map, frames, facing: info.facing, photo: true, dir: new T.Vector3(1, 0, 0), frame: 0, ef: 1 };
+  const cr = new T.Vector3();
+  mesh.onBeforeRender = (r, sc, cam) => { // 항상 카메라를 향하되, 옆모습은 걷는 방향에 맞춰 뒤집기
+    g.updateWorldMatrix(true, false);
+    const wx = g.matrixWorld.elements[12], wz = g.matrixWorld.elements[14];
+    mesh.rotation.y = Math.atan2(cam.position.x - wx, cam.position.z - wz);
+    const near = Math.hypot(cam.position.x - wx, cam.position.z - wz);       // 너무 가까우면 흐려지기
+    m.opacity = P.ef * Math.min(1, Math.max(0, (near - 1.6) / 1.6));
+    if (P.facing === "side") { cr.setFromMatrixColumn(cam.matrixWorld, 0); mesh.scale.x = cr.x * P.dir.x + cr.z * P.dir.z >= 0 ? 1 : -1; }
+    mesh.updateMatrixWorld();
+  };
+  return P;
+}
 function crowd(scene, specs, groundAt) {
   let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const list = specs.map((sp) => {
-    const p = person(rand);
+    const p = sp.photo ? photoPerson(sp) : person(rand);
     const pts = sp.path.map((q) => q.length === 3 ? new T.Vector3(q[0], q[1], q[2]) : new T.Vector3(q[0], null, q[1]));
     const segs = []; let total = 0;
     const n = sp.loop ? pts.length : pts.length - 1;
     for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; const len = Math.hypot(b.x - a.x, b.z - a.z); segs.push({ a, b, len }); total += len; }
     scene.add(p.g);
-    return { ...p, pts, segs, total, sp, d: rand() * Math.max(total, 1) * (sp.loop ? 1 : 2), speed: sp.speed ?? 0.9 + rand() * 0.35, phase: rand() * 6 };
+    return { ...p, pts, segs, total, sp, d: rand() * Math.max(total, 1) * (sp.loop || sp.oneway ? 1 : 2), speed: sp.speed ?? 0.9 + rand() * 0.35, phase: rand() * 6 };
   });
   const yAt = (v, x, z) => v.y != null ? groundAt(x, z, v.y + 1.65) : groundAt(x, z);
   let lastT = null;
@@ -1429,6 +1471,7 @@ function crowd(scene, specs, groundAt) {
       if (!P.segs.length) { // 서 있거나 앉은 사람
         const v = P.pts[0];
         P.g.position.set(v.x, yAt(v, v.x, v.z), v.z); P.g.rotation.y = P.sp.face ?? 0;
+        if (P.photo) { P.g.rotation.y = 0; continue; }
         const b = Math.sin(t / 1100 + P.phase);
         if (P.sp.sit) {
           for (const l of P.legs) { l.hip.rotation.x = -1.5; l.knee.rotation.x = 1.5; }
@@ -1442,7 +1485,7 @@ function crowd(scene, specs, groundAt) {
         continue;
       }
       P.d += P.speed * dt;
-      const span = P.sp.loop ? P.total : P.total * 2;
+      const span = P.sp.loop || P.sp.oneway ? P.total : P.total * 2;
       P.d %= span;
       let d = P.d, back = false;
       if (!P.sp.loop && d > P.total) { d = span - d; back = true; }
@@ -1454,6 +1497,13 @@ function crowd(scene, specs, groundAt) {
       const yv = ya != null ? { y: ya + ((yb ?? ya) - ya) * k } : { y: null };
       P.g.position.set(x, yAt(yv, x, z), z);
       let dx = seg.b.x - seg.a.x, dz = seg.b.z - seg.a.z; if (back) { dx = -dx; dz = -dz; }
+      if (P.photo) { // 사진 속 사람: 걸음 프레임 넘기기
+        P.dir.set(dx, 0, dz);
+        if (P.sp.oneway) P.ef = Math.min(1, Math.min(P.d, P.total - P.d) / 1.0);
+        P.frame = (P.frame + dt * 10 * (P.speed / 0.9)) % P.frames;
+        P.map.offset.x = Math.floor(P.frame) / P.frames;
+        continue;
+      }
       const target = Math.atan2(dx, dz);
       let diff = target - P.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       P.g.rotation.y += diff * Math.min(1, dt * 6);
