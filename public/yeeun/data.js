@@ -395,8 +395,8 @@ window.YEEUN = {
     },
 
     /* ---------- 로비층 ---------- */
-    /* 로비층은 world: "lobbyL", 2층 복도는 world: "floor2". 1층 라운지는 가운데가 뚫린 3D 공간(world: "atrium")
-       x: 서(-15) ~ 동(+15) / z: 북쪽 통유리창(-11) ~ 대예배실 문(+11) / 바닥 높이: 로비 0, 1층 4.5, 2층 9 */
+    /* 로비층은 world: "lobbyL" (가운데 천장이 1층까지 뚫려 있음), 2층 복도는 world: "floor2" (1층과 2층 사이는 막혀 있음).
+       1층 라운지는 world: "atrium" — 바닥 높이: 로비 0, 1층 4.5 / x: 서(-15) ~ 동(+15) / z: 북쪽 통유리창(-11) ~ 남쪽(+11) */
     lobby: {
       floor: "L", title: "로비", type: "3d", world: "lobbyL", art: "lobby", image: null,
       view: { pos: [4.6, 1.65, -2.6], look: [-6, 1.2, 4.6] },
@@ -409,6 +409,7 @@ window.YEEUN = {
         { id: "h-lob-up", kind: "door", to: "floor1", label: "계단 위로 · 1층", p: [-7.9, 1.8, 1.4] },
         { id: "h-lob-down", kind: "door", to: "hallB1", label: "계단 아래로 · B1", p: [-7.9, 0.9, 1.4] },
         { id: "h-lob-elev", kind: "door", to: "hall2", label: "엘리베이터 · 2층", p: [7.9, 1.4, -2.2] },
+        { id: "h-lob-look", kind: "door", to: "floor1", label: "올려다보기 · 1층", p: [0.1, 4.4, -0.5] },
         { id: "h-lob-out", kind: "door", to: "exterior", label: "밖으로", p: [0.5, 1.2, -8.2] },
       ],
     },

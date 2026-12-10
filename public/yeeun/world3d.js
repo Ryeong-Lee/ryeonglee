@@ -319,7 +319,12 @@ function sanctuary(scene) {
     screenTex.offset.x = Math.sin(k * 0.05) * 0.004;
     screenGlow.intensity = 13 + Math.sin(k * 0.8) * 1.5;
   };
-  return { colliders, groundAt, bounds, update, background: 0xece4d6 };
+  const people = [
+    { path: [[0.3, 11.2], [0.3, -4.6]], speed: 0.7 },
+    { path: [[-6, 2.1], [-8, 2.1]], loop: false, speed: 0.4 },
+    ...[[-4.2, 1], [-6.5, 1], [5.2, 2], [3.6, 4], [4.1, 4], [-3, 5], [7.5, 7], [-8.2, 8], [-7.6, 8], [4.4, 10], [-2.6, 3]].map(([x, r]) => ({ path: [[x, Z0 + r * SP - 0.02]], sit: true, face: Math.PI })),
+  ];
+  return { colliders, groundAt, bounds, update, people, background: 0xece4d6 };
 }
 
 /* ---------------- 로비 · 1층 · 2층 (가운데가 뚫린 아트리움) ----------------
@@ -341,7 +346,7 @@ function plane(w, h, material, x, y, z, ry = 0, parent) {
 
 function atrium(scene) {
   const X0 = -15, X1 = 15, Z0 = -11, Z1 = 11;              // 건물 안쪽 벽
-  const LV = [0, 4.5, 9], TOPY = 13.2, SLAB = 0.5;          // 로비, 1층, 2층 바닥 높이
+  const LV = [0, 4.5], TOPY = 8.6, SLAB = 0.5;              // 로비, 1층 바닥 높이 (로비↔1층만 뚫림, 1층 천장은 막혀 있음)
   const VX0 = -7, VX1 = 7, VZ0 = -6, VZ1 = 4;               // 뚫린 곳(보이드)
   const colliders = [];
 
@@ -434,7 +439,7 @@ function atrium(scene) {
   /* 다운라이트: 각 층 천장 (보이드 바깥) */
   const dl = new T.InstancedMesh(new T.CircleGeometry(0.12, 18), new T.MeshBasicMaterial({ color: 0xfffaf0 }), 400);
   let n = 0; const M4 = new T.Matrix4(), QD = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, 0));
-  for (const cy of [LV[1] - SLAB - 0.02, LV[2] - SLAB - 0.02, TOPY - 0.02]) for (let x = X0 + 1.5; x < X1; x += 2.6) for (let z = Z0 + 1.5; z < Z1; z += 2.6) {
+  for (const cy of [LV[1] - SLAB - 0.02, TOPY - 0.02]) for (let x = X0 + 1.5; x < X1; x += 2.6) for (let z = Z0 + 1.5; z < Z1; z += 2.6) {
     if (cy < TOPY - 1 && x > VX0 - 0.6 && x < VX1 + 0.6 && z > VZ0 - 0.6 && z < VZ1 + 0.6) continue;
     M4.compose(new T.Vector3(x, cy, z), QD, new T.Vector3(1, 1, 1)); dl.setMatrixAt(n++, M4);
   }
@@ -460,7 +465,7 @@ function atrium(scene) {
       for (let k = 0; k <= steps; k++) { const t = k / steps; cyl(0.025, 0.025, 1.08, mSteel, ax + (bx - ax) * t, y + 0.54, az + (bz - az) * t, scene, 8); }
     }
   };
-  rail(LV[1]); rail(LV[2]);
+  rail(LV[1]);
 
   /* 소품 */
   function ficus(x, y, z, s = 1, black = false) {
@@ -584,15 +589,6 @@ function atrium(scene) {
   door(X1 - 0.02, y1, 7, -Math.PI / 2, "계단 ↑2F ↓L");
   plane(1.2, 0.3, new T.MeshBasicMaterial({ map: sign("1F", { w: 256, h: 96, bg: "#3b3026", fg: "#fff", size: 60, border: null }) }), X1 - 0.03, y1 + 3.2, 4.2, -Math.PI / 2, scene);
 
-  /* ===== 2층 (y=9) : 목양실 · 화장실 · 회의실 · 문서실 ===== */
-  const y2 = LV[2];
-  for (let x = VX0 + 1.8; x <= VX1 - 1.8; x += 1.8) ficus(x, y2, VZ0 - 0.6, 0.9, true);
-  for (let z = VZ0 + 1; z <= VZ1 - 1; z += 2.2) ficus(VX1 + 0.6, y2, z, 0.9);
-  door(-3, y2, Z1 - 0.02, Math.PI, "2층 복도 · 목양실", { frost: true, w: 1.6 });
-  door(X1 - 0.02, y2, 7, -Math.PI / 2, "계단 ↑3F ↓1F");
-  orchid(-1.2, y2, Z1 - 0.6);
-  for (let x = -12; x <= 12; x += 6) { const b = new T.Group(); b.position.set(x, y2, Z0 + 0.6); scene.add(b); if (Math.abs(x) > 1) { box(1.8, 0.1, 0.45, mWood, 0, 0.45, 0, b); box(0.08, 0.45, 0.4, mDark, -0.8, 0.22, 0, b); box(0.08, 0.45, 0.4, mDark, 0.8, 0.22, 0, b); } }
-
   /* 조명 */
   scene.add(new T.HemisphereLight(0xfff3e0, 0xa8957a, 0.85));
   const sun = new T.DirectionalLight(0xfff0d8, 0.9);
@@ -601,10 +597,10 @@ function atrium(scene) {
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 18, bottom: -18, near: 1, far: 60 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 4;
   scene.add(sun, sun.target);
-  for (const y of [2.6, 7.1, 11.6]) { const p = new T.PointLight(0xffe2bf, 7, 14, 1.6); p.position.set(0, y, -1); scene.add(p); }
+  for (const y of [2.6, 7.6]) { const p = new T.PointLight(0xffe2bf, 6, 14, 1.6); p.position.set(0, y, -1); scene.add(p); }
 
   /* 걷기: 층 높이와 보이드 막기 */
-  const level = (y) => Math.max(0, Math.min(2, Math.round((y - 1.65) / 4.5)));
+  const level = (y) => Math.max(0, Math.min(1, Math.round((y - 1.65) / 4.5)));
   const groundAt = (x, z, y = 1.65) => LV[level(y)];
   const blocked = (x, z, y = 1.65) => level(y) > 0 && x > VX0 - 0.45 && x < VX1 + 0.45 && z > VZ0 - 0.45 && z < VZ1 + 0.45;
   const bounds = { minX: X0 + 0.5, maxX: X1 - 0.5, minZ: Z0 + 0.6, maxZ: Z1 - 0.5 };
@@ -616,7 +612,14 @@ function atrium(scene) {
     lights.material.color.setHSL(0.13, 1, 0.75 + Math.sin(k * 3) * 0.1);
     star.rotation.y = k * 0.8;
   };
-  return { colliders, groundAt, blocked, bounds, via, update, background: 0x1d2440, exposure: 1.0, envIntensity: 0.6 };
+  const people = [
+    { path: [[-11, 0, -7], [-11, 0, 8], [10, 0, 8], [10, 0, -7]], loop: true },
+    { path: [[-3, 0, 6.5], [6, 0, 6.5]] },
+    { path: [[-10, 4.5, -8], [-10, 4.5, 6], [9, 4.5, 6]], speed: 0.8 },
+    { path: [[-6, 4.5, 8.6], [3, 4.5, 8.6]] },
+    { path: [[-5.8, 4.5, 7.6]], sit: true, face: Math.PI },
+  ];
+  return { colliders, groundAt, blocked, bounds, via, update, people, background: 0x1d2440, exposure: 1.0, envIntensity: 0.6 };
 }
 /* ---------------- 3층 식당 ----------------
    영상 참고: 긴 흰 테이블 여러 줄 + 흰 의자, 오른쪽 창가 롤스크린, 안쪽 벽 TV, 왼쪽 배식대, 흰 기둥.
@@ -740,7 +743,13 @@ function dining(scene) {
 
   const groundAt = () => 0;
   const bounds = { minX: X0 + 1.8, maxX: X1 - 0.6, minZ: Z0 + 0.6, maxZ: Z1 - 0.5 };
-  return { colliders, groundAt, bounds, update() {}, background: 0xe8f1f7, exposure: 0.92, envIntensity: 0.5 };
+  const people = [
+    { path: [[-5, 7.6], [-5, -7.6]], speed: 0.8 },
+    { path: [[2.4, -7.6], [2.4, 7.6], [9, 7.6]] },
+    { path: [[-9.8, -4], [-9.8, 3]], speed: 0.6 },
+    ...[[-2.3, -4.4], [-0.9, -2.2], [-2.3, 2.2], [5.5, -4.4], [6.9, 0], [5.5, 4.4]].map(([x, z], i) => ({ path: [[x, z]], sit: true, face: i % 2 ? -Math.PI / 2 : Math.PI / 2 })),
+  ];
+  return { colliders, groundAt, bounds, update() {}, people, background: 0xe8f1f7, exposure: 0.92, envIntensity: 0.5 };
 }
 /* ---------------- B1 (지하 1층) ----------------
    영상 참고: 흰 패널 벽의 긴 복도, 청록 러너, 유리벽 소예배실(흰 의자 둥글게, 청록 격자 배경, 방송 책상),
@@ -946,7 +955,16 @@ function b1(scene) {
   ];
   const blocked = (x, z) => !rects.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d);
   const bounds = { minX: X0 + 0.4, maxX: X1 - 0.4, minZ: ZN + 0.4, maxZ: ZS - 0.4 };
-  return { colliders, groundAt: () => 0, blocked, bounds, update() {}, background: 0xf2f2ef, exposure: 0.85, envIntensity: 0.45 };
+  const people = [
+    { path: [[-18, 1.2], [18, 1.2]], speed: 0.85 },
+    { path: [[14, 1.9], [-8, 1.9]], speed: 1.0 },
+    { path: [[-12, 0.6], [-12, -5]], speed: 0.6 },
+    { path: [[-14.5, -6.5]], sit: true, face: Math.PI * 0.85 },
+    { path: [[-9.5, -6.8]], sit: true, face: -Math.PI * 0.85 },
+    { path: [[-18, -1.6]], face: Math.PI },
+    { path: [[0.3, -5.6]], sit: true, face: Math.PI },
+  ];
+  return { colliders, groundAt: () => 0, blocked, bounds, update() {}, people, background: 0xf2f2ef, exposure: 0.85, envIntensity: 0.45 };
 }
 
 /* ---------------- 2층 복도 ----------------
@@ -1083,7 +1101,11 @@ function floor2(scene) {
 
   const blocked = (x, z) => !(x > XL + 0.3 && x < XR - 0.3 && z > ZG + 0.35 && z < ZE - 0.4);
   const bounds = { minX: XL + 0.3, maxX: XR - 0.3, minZ: ZG + 0.35, maxZ: ZE - 0.4 };
-  return { colliders, groundAt: () => 0, blocked, bounds, update() {}, background: 0xeeeae2, exposure: 0.9, envIntensity: 0.6 };
+  const people = [
+    { path: [[0.35, 2.8], [0.35, -10.6]], speed: 0.75 },
+    { path: [[-0.4, -8], [-0.4, -1]], speed: 0.6 },
+  ];
+  return { colliders, groundAt: () => 0, blocked, bounds, update() {}, people, background: 0xeeeae2, exposure: 0.9, envIntensity: 0.6 };
 }
 
 /* ---------------- 로비층 ----------------
@@ -1111,9 +1133,41 @@ function lobbyL(scene) {
   const mFrost = new T.MeshPhysicalMaterial({ color: 0x6f8a86, roughness: 0.35, transparent: true, opacity: 0.9 });
 
   const fl = plane(X1 - X0, Z1 - Z0 + 4, mFloor, 0, 0, -2); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl); colliders.push(fl);
-  const ce = plane(X1 - X0, Z1 - Z0, mat(0xf7f6f2, { roughness: 0.95 }), 0, H, 0); ce.rotation.x = Math.PI / 2; scene.add(ce);
+  /* 천장: 가운데가 1층까지 뚫려 있음 (1층 바닥판 SL 두께, 1층 천장 HT) */
+  const HX0 = -3.2, HX1 = 3.4, HZ0 = -2.8, HZ1 = 1.8, SL = 0.35, Y1 = H + SL, HT = Y1 + 3.3;
+  const mCe = mat(0xf7f6f2, { roughness: 0.95 });
+  for (const [x0, x1, z0, z1] of [[X0, X1, Z0, HZ0], [X0, X1, HZ1, Z1], [X0, HX0, HZ0, HZ1], [HX1, X1, HZ0, HZ1]]) {
+    const c = plane(x1 - x0, z1 - z0, mCe, (x0 + x1) / 2, H, (z0 + z1) / 2); c.rotation.x = Math.PI / 2; scene.add(c);
+    const u = plane(x1 - x0, z1 - z0, mFloor, (x0 + x1) / 2, Y1, (z0 + z1) / 2); u.rotation.x = -Math.PI / 2; u.receiveShadow = true; scene.add(u);
+  }
+  for (const [w, d, x, z] of [[HX1 - HX0, 0.02, (HX0 + HX1) / 2, HZ0], [HX1 - HX0, 0.02, (HX0 + HX1) / 2, HZ1], [0.02, HZ1 - HZ0, HX0, (HZ0 + HZ1) / 2], [0.02, HZ1 - HZ0, HX1, (HZ0 + HZ1) / 2]]) {
+    box(w || 0.02, SL, d || 0.02, mWhite, x, H + SL / 2, z, scene).castShadow = false;
+    box(Math.max(w, 0.02), 1.0, Math.max(d, 0.02), mGlass, x, Y1 + 0.5, z, scene).castShadow = false;
+    const r = box(Math.max(w, 0.05), 0.05, Math.max(d, 0.05), mSteel, x, Y1 + 1.02, z, scene); r.castShadow = false;
+  }
+  for (const [x, z] of [[HX0, HZ0], [HX1, HZ0], [HX0, HZ1], [HX1, HZ1], [0.1, HZ0], [0.1, HZ1], [HX0, -0.5], [HX1, -0.5]]) cyl(0.025, 0.025, 1.0, mSteel, x, Y1 + 0.5, z, scene, 8);
+  const top = plane(X1 - X0, Z1 - Z0, mCe, 0, HT, 0); top.rotation.x = Math.PI / 2; scene.add(top);
+  for (const [w, x, z, ry] of [[Z1 - Z0, X0, 0, Math.PI / 2], [Z1 - Z0, X1, 0, -Math.PI / 2], [X1 - X0, 0, Z1, Math.PI], [X1 - X0, 0, Z0, 0]]) plane(w, HT - H, wallMat(w), x, (H + HT) / 2, z, ry, scene);
   const dlM = new T.MeshBasicMaterial({ color: 0xfffdf5 });
-  for (let x = X0 + 1.2; x < X1; x += 2.2) for (let z = Z0 + 1.2; z < Z1; z += 2.2) { const d = new T.Mesh(new T.CircleGeometry(0.09, 16), dlM); d.position.set(x, H - 0.005, z); d.rotation.x = Math.PI / 2; scene.add(d); }
+  for (let x = X0 + 1.2; x < X1; x += 2.2) for (let z = Z0 + 1.2; z < Z1; z += 2.2) {
+    const d2 = new T.Mesh(new T.CircleGeometry(0.09, 16), dlM); d2.position.set(x, HT - 0.005, z); d2.rotation.x = Math.PI / 2; scene.add(d2);
+    if (x > HX0 - 0.3 && x < HX1 + 0.3 && z > HZ0 - 0.3 && z < HZ1 + 0.3) continue;
+    const d = new T.Mesh(new T.CircleGeometry(0.09, 16), dlM); d.position.set(x, H - 0.005, z); d.rotation.x = Math.PI / 2; scene.add(d);
+  }
+  /* 1층 (난간 너머로 보이는 것들): 카페 테이블, 트리, 자판기, 화분 */
+  const mPink = mat(0xf2b8c6, { roughness: 0.6 }), mGreyC = mat(0xb9bcc2, { roughness: 0.6 }), mGoldL = mat(0xc9a55a, { metalness: 0.8, roughness: 0.3 });
+  for (const [tx, tz] of [[-5.4, -1.2], [-5.4, 1.4], [5.6, 0.6]]) {
+    cyl(0.4, 0.4, 0.03, mWhite, tx, Y1 + 0.74, tz, scene, 20); cyl(0.02, 0.02, 0.72, mGoldL, tx, Y1 + 0.37, tz, scene, 6);
+    [[0.6, 0], [-0.6, 0], [0, 0.6]].forEach(([dx, dz], i) => { const m = i % 2 ? mGreyC : mPink; box(0.4, 0.05, 0.4, m, tx + dx, Y1 + 0.46, tz + dz, scene); box(0.4, 0.4, 0.05, m, tx + dx * 1.35, Y1 + 0.7, tz + dz * 1.35, scene).rotation.y = Math.atan2(dx, dz); });
+  }
+  const tr = new T.Group(); tr.position.set(5.8, Y1, -4.2); scene.add(tr);
+  const mTr = mat(0x2f6b3a, { flatShading: true, roughness: 0.8 });
+  for (let i = 0; i < 4; i++) { const c = new T.Mesh(new T.ConeGeometry(0.85 - i * 0.17, 0.75, 9), mTr); c.position.y = 0.5 + i * 0.42; tr.add(c); }
+  for (let i = 0; i < 26; i++) { const b = new T.Mesh(new T.SphereGeometry(0.05, 8, 6), mat([0xd62828, 0xf2c14e, 0xffffff][i % 3], { emissive: 0x331100 })); const h = (i / 26) * 1.6, r = 0.8 - h * 0.42, an = i * 1.3; b.position.set(Math.cos(an) * r, 0.3 + h, Math.sin(an) * r); tr.add(b); }
+  box(0.95, 1.85, 0.75, mat(0xb9b3a8, { metalness: 0.6, roughness: 0.35 }), -1.6, Y1 + 0.93, Z0 + 0.45, scene);
+  plane(0.6, 1.0, new T.MeshBasicMaterial({ color: 0x9fd0ff }), -1.7, Y1 + 1.15, Z0 + 0.83, 0, scene);
+  plane(0.9, 0.22, new T.MeshBasicMaterial({ map: sign("1F 코너라운지", { size: 44 }) }), X1 - 0.03, Y1 + 2.4, -0.4, -Math.PI / 2, scene);
+  const lt = new T.PointLight(0xfff1dc, 2.4, 9, 1.6); lt.position.set(0, HT - 0.3, -0.5); scene.add(lt);
 
   // 벽 (북쪽은 가운데 유리 출입구)
   plane(Z1 - Z0, H, wallMat(Z1 - Z0), X0, H / 2, 0, Math.PI / 2, scene);
@@ -1257,7 +1311,163 @@ function lobbyL(scene) {
     return !(x > X0 + 0.5 && x < X1 - 0.5 && z > Z0 + 0.4 && z < Z1 - 0.5);
   };
   const bounds = { minX: X0 + 0.5, maxX: X1 - 0.5, minZ: Z0 - VD + 0.3, maxZ: Z1 - 0.5 };
-  return { colliders, groundAt: () => 0, blocked, bounds, update() {}, background: 0xece7de, exposure: 0.7, envIntensity: 0.45 };
+  const people = [
+    { path: [[0.5, -7.6], [0.5, -4], [-1.5, 3.5], [1.5, 4.6]], speed: 0.8 },
+    { path: [[-6.2, -3.5], [-6.2, 3], [-3, 4.2]], speed: 0.7 },
+    { path: [[5.5, -4.5], [5.5, 2], [3, 4.5]], speed: 0.9 },
+    { path: [[-6.9, 4.4]], sit: true, face: Math.PI / 2 + 0.2 },
+    { path: [[-3.6, 2.6]], face: -2.5 },
+    { path: [[6.6, 2.2]], face: -Math.PI / 2 },
+    { path: [[-5.6, Y1, -4.5], [-5.6, Y1, 4], [5, Y1, 4], [5, Y1, -2.4]], speed: 0.7 },
+    { path: [[-6, Y1, -1.2]], sit: true, face: Math.PI / 2 },
+  ];
+  return { colliders, groundAt: (x, z, y = 1.65) => (y > H + 1 ? Y1 : 0), blocked, bounds, update() {}, people, background: 0xece7de, exposure: 0.7, envIntensity: 0.45 };
+}
+
+/* ---------------- 걸어다니는 사람들 ----------------
+   path: [[x, z] 또는 [x, y, z], ...] 를 따라 왕복(loop:false) 또는 순환(loop:true).
+   path 가 한 점이면 그 자리에 서 있거나(sit:false) 앉아 있습니다(sit:true). */
+const SKIN = [0xf0c8a4, 0xe6b48c, 0xf3d2b4, 0xd8a47c, 0xeabf9a];
+const TOPS = [0x2b2d33, 0x6b4a32, 0x3d5a80, 0xe7e2d8, 0x8a8f99, 0x9e2f35, 0x40664a, 0xc9a26a, 0x4b4d6e, 0xf0ece4, 0x1f2a44, 0x7c6a5a];
+const PANTS = [0x23252b, 0x3a3f4a, 0x5a5048, 0x2c3e5a, 0xcfc8b8, 0x46413b];
+const HAIR = [0x16130f, 0x241a14, 0x3a2a1e, 0x5a4030, 0x9a9a98, 0xd6d3cf];
+/* 사람 한 명: 허벅지·정강이·위팔·아래팔이 관절로 이어지고, 옷(코트/니트/치마)·머리 모양·안경이 사람마다 다릅니다. */
+function person(rand) {
+  const pick = (a) => a[Math.floor(rand() * a.length)];
+  const g = new T.Group();
+  const woman = rand() < 0.55, elder = rand() < 0.25;
+  const skin = mat(pick(SKIN), { roughness: 0.62 });
+  const topC = pick(TOPS), top = mat(topC, { roughness: 0.9 }), pants = mat(pick(PANTS), { roughness: 0.85 });
+  const hairC = elder ? pick(HAIR.slice(3)) : pick(HAIR.slice(0, 4)), hair = mat(hairC, { roughness: 0.75 });
+  const shoe = mat(rand() < 0.7 ? 0x1b1b1d : 0xe9e6e0, { roughness: 0.5 });
+  const coat = rand() < 0.45, skirt = woman && !coat && rand() < 0.45;
+  const H = (woman ? 0.95 : 1.0) * (0.96 + rand() * 0.08); g.scale.setScalar(H);
+  const cap = (r, len, m) => new T.Mesh(new T.CapsuleGeometry(r, len, 6, 14), m);
+  const lathe = (pts, m, sz = 0.66) => { const l = new T.Mesh(new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), 24), m); l.scale.z = sz; return l; };
+
+  /* 다리: 엉덩이 → 무릎 → 발 */
+  const legs = [];
+  for (const side of [-1, 1]) {
+    const hip = new T.Group(); hip.position.set(side * 0.09, 0.9, 0); g.add(hip);
+    const thigh = cap(0.074, 0.32, skirt ? skin : pants); thigh.position.y = -0.22; thigh.scale.z = 0.95; hip.add(thigh);
+    const knee = new T.Group(); knee.position.y = -0.44; hip.add(knee);
+    const shin = cap(0.056, 0.34, skirt ? mat(0x2a2422, { roughness: 0.6 }) : pants); shin.position.y = -0.21; knee.add(shin);
+    const foot = new T.Mesh(new T.CapsuleGeometry(0.045, 0.14, 4, 10), shoe); foot.rotation.x = Math.PI / 2; foot.scale.set(1.15, 1, 0.75); foot.position.set(0, -0.43, 0.05); knee.add(foot);
+    legs.push({ hip, knee });
+  }
+  /* 몸통 (허리가 잘록하고 어깨가 넓은 곡선) */
+  const torso = lathe(woman
+    ? [[0.001, 0.86], [0.15, 0.87], [0.165, 0.95], [0.135, 1.1], [0.15, 1.25], [0.165, 1.36], [0.15, 1.44], [0.07, 1.49], [0.001, 1.5]]
+    : [[0.001, 0.86], [0.155, 0.87], [0.16, 0.95], [0.15, 1.1], [0.17, 1.27], [0.19, 1.39], [0.17, 1.46], [0.07, 1.5], [0.001, 1.51]], top, 0.62);
+  g.add(torso);
+  if (coat) { // 겨울 코트: 허벅지까지 내려옴, 옷깃
+    const cm = mat(pick([0x2a2a2e, 0x6e5a48, 0x8a7a68, 0x1e2a3a, 0xbfb2a0, 0x4a3a32]), { roughness: 0.92 });
+    const c = lathe([[0.001, 0.5], [0.2, 0.5], [0.19, 0.7], [0.175, 0.95], [0.165, 1.1], [0.18, 1.27], [0.2, 1.39], [0.18, 1.465], [0.075, 1.51], [0.001, 1.52]], cm, 0.66); g.add(c);
+    const collar = new T.Mesh(new T.TorusGeometry(0.075, 0.025, 6, 16), cm); collar.rotation.x = Math.PI / 2; collar.position.y = 1.49; g.add(collar);
+    top.color.copy(cm.color);
+    for (let k = 0; k < 3; k++) { const b = new T.Mesh(new T.SphereGeometry(0.012, 6, 4), mat(0x222222)); b.position.set(0.02, 1.0 + k * 0.13, 0.12); g.add(b); }
+  } else if (skirt) {
+    const sk = lathe([[0.001, 0.52], [0.23, 0.52], [0.2, 0.7], [0.16, 0.9], [0.001, 0.92]], mat(pick([0x2c2c34, 0x6b4a3a, 0x8a8f99, 0x3b4a6a]), { roughness: 0.9 }), 0.8); g.add(sk);
+  } else {
+    const belt = new T.Mesh(new T.TorusGeometry(0.15, 0.012, 4, 20), mat(0x1a1a1a)); belt.rotation.x = Math.PI / 2; belt.scale.y = 0.64; belt.position.y = 0.9; g.add(belt);
+  }
+  /* 팔: 어깨 → 팔꿈치 → 손 */
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const sh = new T.Group(); sh.position.set(side * (woman ? 0.185 : 0.205), 1.42, 0); sh.rotation.z = side * 0.06; g.add(sh);
+    const upper = cap(0.048, 0.22, top); upper.position.y = -0.14; sh.add(upper);
+    const elbow = new T.Group(); elbow.position.y = -0.29; sh.add(elbow);
+    const fore = cap(0.04, 0.2, top); fore.position.y = -0.12; elbow.add(fore);
+    const hand = new T.Mesh(new T.SphereGeometry(0.042, 10, 8), skin); hand.scale.set(0.8, 1.25, 0.55); hand.position.y = -0.28; elbow.add(hand);
+    arms.push({ sh, elbow });
+  }
+  /* 목 · 머리 · 얼굴 */
+  const neck = new T.Mesh(new T.CylinderGeometry(0.045, 0.05, 0.1, 12), skin); neck.position.y = 1.53; g.add(neck);
+  const headG = new T.Group(); headG.position.y = 1.66; g.add(headG);
+  const head = new T.Mesh(new T.SphereGeometry(0.1, 24, 18), skin); head.scale.set(0.92, 1.18, 1.02); headG.add(head);
+  const jaw = new T.Mesh(new T.SphereGeometry(0.075, 16, 10), skin); jaw.position.set(0, -0.055, 0.02); jaw.scale.set(1, 0.9, 1); headG.add(jaw);
+  const nose = new T.Mesh(new T.ConeGeometry(0.014, 0.04, 6), skin); nose.rotation.x = Math.PI / 2; nose.position.set(0, -0.005, 0.105); headG.add(nose);
+  for (const s of [-1, 1]) {
+    const ear = new T.Mesh(new T.SphereGeometry(0.022, 8, 6), skin); ear.scale.set(0.5, 1, 0.8); ear.position.set(s * 0.092, 0, 0); headG.add(ear);
+    const eye = new T.Mesh(new T.SphereGeometry(0.011, 8, 6), mat(0x1a1410, { roughness: 0.2 })); eye.position.set(s * 0.034, 0.018, 0.093); headG.add(eye);
+    const brow = new T.Mesh(new T.BoxGeometry(0.03, 0.006, 0.006), hair); brow.position.set(s * 0.034, 0.04, 0.097); brow.rotation.z = s * -0.1; headG.add(brow);
+  }
+  const mouth = new T.Mesh(new T.BoxGeometry(0.03, 0.005, 0.004), mat(0xa0584e)); mouth.position.set(0, -0.045, 0.094); headG.add(mouth);
+  if (elder || rand() < 0.2) for (const s of [-1, 1]) { const ring = new T.Mesh(new T.TorusGeometry(0.018, 0.0025, 4, 14), mat(0x2a2a2a, { metalness: 0.5 })); ring.position.set(s * 0.034, 0.018, 0.106); headG.add(ring); }
+  /* 머리 모양 */
+  const style = woman ? pick(["bob", "long", "pony", "short"]) : pick(["short", "short", "side", "bald"]);
+  const crown = new T.Mesh(new T.SphereGeometry(0.106, 22, 14, 0, Math.PI * 2, 0, style === "bald" ? 0.9 : 1.75), hair);
+  crown.scale.set(0.96, 1.16, 1.06); crown.position.set(0, 0.012, -0.008); crown.rotation.x = -0.35; headG.add(crown);
+  if (style === "bob" || style === "long") {
+    const back = new T.Mesh(new T.CylinderGeometry(0.1, style === "long" ? 0.11 : 0.1, style === "long" ? 0.3 : 0.14, 20, 1, true, Math.PI * 0.22, Math.PI * 1.56), hair);
+    back.material = hair.clone(); back.material.side = T.DoubleSide;
+    back.scale.z = 0.95; back.position.set(0, style === "long" ? -0.1 : -0.03, -0.012); headG.add(back);
+  }
+  if (style === "pony") { const p = cap(0.035, 0.12, hair); p.position.set(0, -0.03, -0.12); p.rotation.x = 0.35; headG.add(p); }
+  if (style === "side") { const f = new T.Mesh(new T.SphereGeometry(0.06, 10, 6), hair); f.scale.set(1.4, 0.4, 0.8); f.position.set(0.02, 0.09, 0.06); headG.add(f); }
+  if (!coat && rand() < 0.3) { const bag = new T.Mesh(new T.BoxGeometry(0.22, 0.2, 0.07), mat(pick([0x5a3a28, 0x1d1d1d, 0xc8b89a]), { roughness: 0.5 })); bag.position.set(0.24, 1.0, 0.02); g.add(bag); }
+
+  g.traverse((m) => { if (m.isMesh) { m.castShadow = true; } });
+  return { g, legs, arms, headG };
+}
+function crowd(scene, specs, groundAt) {
+  let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const list = specs.map((sp) => {
+    const p = person(rand);
+    const pts = sp.path.map((q) => q.length === 3 ? new T.Vector3(q[0], q[1], q[2]) : new T.Vector3(q[0], null, q[1]));
+    const segs = []; let total = 0;
+    const n = sp.loop ? pts.length : pts.length - 1;
+    for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; const len = Math.hypot(b.x - a.x, b.z - a.z); segs.push({ a, b, len }); total += len; }
+    scene.add(p.g);
+    return { ...p, pts, segs, total, sp, d: rand() * Math.max(total, 1) * (sp.loop ? 1 : 2), speed: sp.speed ?? 0.9 + rand() * 0.35, phase: rand() * 6 };
+  });
+  const yAt = (v, x, z) => v.y != null ? groundAt(x, z, v.y + 1.65) : groundAt(x, z);
+  let lastT = null;
+  return (t) => {
+    const dt = lastT == null ? 0 : Math.min(0.05, (t - lastT) / 1000); lastT = t;
+    for (const P of list) {
+      if (!P.segs.length) { // 서 있거나 앉은 사람
+        const v = P.pts[0];
+        P.g.position.set(v.x, yAt(v, v.x, v.z), v.z); P.g.rotation.y = P.sp.face ?? 0;
+        const b = Math.sin(t / 1100 + P.phase);
+        if (P.sp.sit) {
+          for (const l of P.legs) { l.hip.rotation.x = -1.5; l.knee.rotation.x = 1.5; }
+          P.g.position.y -= 0.42 * P.g.scale.y;
+          for (const a of P.arms) { a.sh.rotation.x = -0.35; a.elbow.rotation.x = -0.9; }
+          P.headG.rotation.y = b * 0.25; P.headG.rotation.x = 0.08;
+        } else {
+          P.legs[0].knee.rotation.x = 0.06; P.arms[0].elbow.rotation.x = -0.15; P.arms[1].elbow.rotation.x = -0.15;
+          P.headG.rotation.y = b * 0.35; P.g.rotation.y += Math.sin(t / 2300 + P.phase) * 0.06;
+        }
+        continue;
+      }
+      P.d += P.speed * dt;
+      const span = P.sp.loop ? P.total : P.total * 2;
+      P.d %= span;
+      let d = P.d, back = false;
+      if (!P.sp.loop && d > P.total) { d = span - d; back = true; }
+      let seg = P.segs[0];
+      for (const s of P.segs) { if (d <= s.len) { seg = s; break; } d -= s.len; }
+      const k = seg.len ? Math.min(1, d / seg.len) : 0;
+      const x = seg.a.x + (seg.b.x - seg.a.x) * k, z = seg.a.z + (seg.b.z - seg.a.z) * k;
+      const ya = seg.a.y, yb = seg.b.y;
+      const yv = ya != null ? { y: ya + ((yb ?? ya) - ya) * k } : { y: null };
+      P.g.position.set(x, yAt(yv, x, z), z);
+      let dx = seg.b.x - seg.a.x, dz = seg.b.z - seg.a.z; if (back) { dx = -dx; dz = -dz; }
+      const target = Math.atan2(dx, dz);
+      let diff = target - P.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      P.g.rotation.y += diff * Math.min(1, dt * 6);
+      const w = (P.d / 0.55) * Math.PI + P.phase;
+      P.legs.forEach((l, i) => {
+        const ph = w + i * Math.PI, sw = Math.sin(ph);
+        l.hip.rotation.x = -sw * 0.42;                                  // 앞뒤로 내딛기
+        l.knee.rotation.x = Math.max(0, Math.cos(ph)) * 0.75 + 0.05;    // 뒤로 차올릴 때 무릎 굽힘
+      });
+      P.arms.forEach((a, i) => { const sw = Math.sin(w + i * Math.PI); a.sh.rotation.x = sw * 0.32; a.elbow.rotation.x = -0.2 - Math.max(0, -sw) * 0.35; });
+      P.g.position.y += Math.abs(Math.cos(w)) * 0.03 - 0.015;
+      P.headG.rotation.y = Math.sin(t / 1700 + P.phase) * 0.12;
+    }
+  };
 }
 
 const WORLDS = { sanctuary, atrium, dining, b1, floor2, lobbyL };
@@ -1272,6 +1482,10 @@ export function buildWorld(THREE, renderer, name) {
   scene.background = new T.Color(w.background);
   scene.fog = new T.Fog(w.background, 40, 80);
   if (w.envIntensity != null) scene.environmentIntensity = w.envIntensity;
+  if (w.people?.length) {
+    const tick = crowd(scene, w.people, w.groundAt), base = w.update;
+    w.update = (t) => { base?.(t); tick(t); };
+  }
   return { scene, ...w };
 }
 export const HAS_WORLD = (name) => name in WORLDS;

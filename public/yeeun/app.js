@@ -282,7 +282,9 @@ async function worldLayer(layer, sc) {
   layer.append(renderer.domElement);
   const W = WORLD_MOD.buildWorld(THREE, renderer, sc.world);
   if (W.exposure) renderer.toneMappingExposure = W.exposure;
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 120);
+  // 사람 눈(휴대폰 1배 렌즈)에 가까운 화각: 가로 약 64°. 세로 화면에서는 너무 좁아지지 않게 조금 넓힙니다.
+  const naturalFov = (a) => a >= 1 ? Math.min(48, Math.max(36, (2 * Math.atan(Math.tan((32 * Math.PI) / 180) / a) * 180) / Math.PI)) : Math.min(68, 44 + (1 - a) * 40);
+  const camera = new THREE.PerspectiveCamera(naturalFov(innerWidth / innerHeight), innerWidth / innerHeight, 0.05, 120);
   camera.rotation.order = "YXZ";
   const overlay = el("div", "overlay");
   layer.append(overlay);
@@ -353,7 +355,7 @@ async function worldLayer(layer, sc) {
     }
     raf = requestAnimationFrame(frame);
   };
-  const onWheel = (e) => { camera.fov = Math.min(80, Math.max(35, camera.fov + e.deltaY * 0.03)); camera.updateProjectionMatrix(); };
+  const onWheel = (e) => { camera.fov = Math.min(75, Math.max(28, camera.fov + e.deltaY * 0.03)); camera.updateProjectionMatrix(); };
   const kd = (e) => { if (e.target.closest?.("input,textarea,select") || $("reader").classList.contains("open")) return; const k = e.key.toLowerCase(); if (/^(w|a|s|d|arrow\w+)$/.test(k)) { keys.add(k); e.preventDefault(); hideHint(); } };
   const ku = (e) => keys.delete(e.key.toLowerCase());
   layer.addEventListener("wheel", onWheel, { passive: true });
@@ -370,7 +372,7 @@ async function worldLayer(layer, sc) {
 
   const api = {
     world: sc.world,
-    layout() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (!raf) raf = requestAnimationFrame(frame); },
+    layout() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = naturalFov(camera.aspect); camera.updateProjectionMatrix(); if (!raf) raf = requestAnimationFrame(frame); },
     drag(dx, dy) { anim = null; yaw += dx * 0.0042; pitch = Math.max(-1.1, Math.min(1.1, pitch + dy * 0.0042)); },
     /* 바닥을 누르면 그곳으로 걸어가기 */
     click(cx, cy) {
