@@ -395,21 +395,21 @@ window.YEEUN = {
     },
 
     /* ---------- 로비층 ---------- */
-    /* 로비 · 1층 · 2층은 가운데가 뚫린 하나의 3D 공간(world: "atrium")
+    /* 로비층은 world: "lobbyL", 2층 복도는 world: "floor2". 1층 라운지는 가운데가 뚫린 3D 공간(world: "atrium")
        x: 서(-15) ~ 동(+15) / z: 북쪽 통유리창(-11) ~ 대예배실 문(+11) / 바닥 높이: 로비 0, 1층 4.5, 2층 9 */
     lobby: {
-      floor: "L", title: "로비", type: "3d", world: "atrium", art: "lobby", image: null,
-      view: { pos: [-1.5, 1.65, -7.2], look: [1, 4.2, 11] },
-      caption: "고개를 들면 2층까지 한눈에 뚫려 있습니다.",
+      floor: "L", title: "로비", type: "3d", world: "lobbyL", art: "lobby", image: null,
+      view: { pos: [4.6, 1.65, -2.6], look: [-6, 1.2, 4.6] },
+      caption: "문을 열면 귤 냄새와 트리 불빛이 먼저 맞아 줍니다.",
       hotspots: [
-        { id: "h-lob-1", kind: "group", group: "1-3", p: [-13.2, 1.6, 0] },
-        { id: "h-lob-2", kind: "group", group: "1-4", p: [-5.5, 1.9, 5.5] },
-        { id: "h-lob-3", kind: "group", group: "2-3", p: [5.2, 2.0, 10.2] },
-        { id: "h-lob-sanct", kind: "door", to: "sanctuary", label: "대예배실로", p: [0, 1.4, 10.6] },
-        { id: "h-lob-up", kind: "door", to: "floor1", label: "계단 위로 · 1층", p: [14.6, 1.9, 6.2] },
-        { id: "h-lob-down", kind: "door", to: "hallB1", label: "계단 아래로 · B1", p: [14.6, 0.7, 8] },
-        { id: "h-lob-roof", kind: "door", to: "hall2", label: "올려다보기 · 2층", p: [0, 8.2, -1] },
-        { id: "h-lob-out", kind: "door", to: "exterior", label: "밖으로", p: [3.6, 0.05, -3.6] },
+        { id: "h-lob-1", kind: "group", group: "1-3", p: [-5.3, 1.6, 5.3] },
+        { id: "h-lob-2", kind: "group", group: "1-4", p: [-1.6, 2.0, -6.4] },
+        { id: "h-lob-3", kind: "group", group: "2-3", p: [-0.6, 2.4, 5.8] },
+        { id: "h-lob-sanct", kind: "door", to: "sanctuary", label: "대예배실로", p: [2.8, 1.3, 5.8] },
+        { id: "h-lob-up", kind: "door", to: "floor1", label: "계단 위로 · 1층", p: [-7.9, 1.8, 1.4] },
+        { id: "h-lob-down", kind: "door", to: "hallB1", label: "계단 아래로 · B1", p: [-7.9, 0.9, 1.4] },
+        { id: "h-lob-elev", kind: "door", to: "hall2", label: "엘리베이터 · 2층", p: [7.9, 1.4, -2.2] },
+        { id: "h-lob-out", kind: "door", to: "exterior", label: "밖으로", p: [0.5, 1.2, -8.2] },
       ],
     },
 
@@ -556,19 +556,19 @@ window.YEEUN = {
 
     /* ---------- 2층 ---------- */
     hall2: {
-      floor: "2F", title: "2층 복도", type: "3d", world: "atrium", art: "hall2", image: null,
-      view: { pos: [-12.6, 10.65, -2.6], look: [8, 9.9, 9] },
+      floor: "2F", title: "2층 복도", type: "3d", world: "floor2", art: "hall2", image: null,
+      view: { pos: [-0.05, 1.6, 3.2], look: [-0.1, 1.35, -12] },
       caption: "기록과 기도와 회의가 있는 층.",
       hotspots: [
-        { id: "h-2-office1", kind: "door", to: "office", label: "원로목사님 목양실", p: [-10, 10.3, 10.6] },
-        { id: "h-2-office2", kind: "door", to: "office", label: "담임목사님 목양실", p: [-5.6, 10.3, 10.6] },
-        { id: "h-2-archive", kind: "door", to: "archive", label: "문서실", p: [-14.6, 10.3, 3] },
-        { id: "h-2-meeting", kind: "door", to: "meeting", label: "회의실", p: [14.6, 10.3, -3] },
-        { id: "h-2-wcm", kind: "door", to: "wc2M", label: "남자 화장실", p: [2.4, 10.3, 10.6] },
-        { id: "h-2-wcw", kind: "door", to: "wc2W", label: "여자 화장실", p: [5.2, 10.3, 10.6] },
-        { id: "h-2-atrium", kind: "door", to: "lobby", label: "난간 너머 로비 내려다보기", p: [-7.2, 9.4, -1.2] },
-        { id: "h-2-up", kind: "door", to: "dining", label: "계단 위로 · 3층", p: [14.6, 10.9, 6.2] },
-        { id: "h-2-down", kind: "door", to: "floor1", label: "계단 아래로 · 1층", p: [14.6, 9.7, 8] },
+        { id: "h-2-office1", kind: "door", to: "office", label: "원로목사실", p: [1.15, 1.9, -4.6] },
+        { id: "h-2-office2", kind: "door", to: "office", label: "담임목사실", p: [1.15, 1.9, -9.2] },
+        { id: "h-2-archive", kind: "door", to: "archive", label: "문서실", p: [-1.15, 1.9, -9.6] },
+        { id: "h-2-meeting", kind: "door", to: "meeting", label: "회의실", p: [-0.6, 1.5, -11.4] },
+        { id: "h-2-wcw", kind: "door", to: "wc2W", label: "여자 화장실", p: [-1.15, 1.5, 0.3] },
+        { id: "h-2-wcm", kind: "door", to: "wc2M", label: "남자 화장실", p: [-1.15, 1.5, -2.8] },
+        { id: "h-2-elev", kind: "door", to: "lobby", label: "엘리베이터 · 로비층", p: [-1.15, 1.3, 2.55] },
+        { id: "h-2-up", kind: "door", to: "dining", label: "계단 위로 · 3층", p: [1.15, 1.7, 2.2] },
+        { id: "h-2-down", kind: "door", to: "floor1", label: "계단 아래로 · 1층", p: [1.15, 1.0, 2.2] },
       ],
     },
 
