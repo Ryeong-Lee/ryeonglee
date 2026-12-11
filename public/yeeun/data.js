@@ -380,14 +380,9 @@ window.YEEUN = {
       hotspots: [
         { id: "s-231", kind: "story", story: 231, where: "십자가가 새겨진 건물", x: 57, y: 20 },
         { id: "s-183", kind: "story", story: 183, where: "골목 입구 나무들", x: 13, y: 30 },
-        { id: "s-186", kind: "story", story: 186, where: "길가 가로등", x: 25, y: 50 },
-        { id: "s-71", kind: "story", story: 71, where: "예은교회 화단 간판", x: 45, y: 60 },
-        { id: "s-100", kind: "story", story: 100, where: "교회 앞 사람들", x: 59, y: 66 },
         { id: "s-118", kind: "story", story: 118, where: "교회로 오는 골목길", x: 62, y: 93 },
-        { id: "s-104", kind: "story", story: 104, where: "횡단보도", x: 42, y: 86 },
         { id: "s-167", kind: "story", story: 167, where: "인도", x: 20, y: 91 },
         { id: "s-202", kind: "story", story: 202, where: "언덕 위로 이어진 길", x: 91, y: 72 },
-        { id: "s-204", kind: "story", story: 204, where: "교회 앞 도로", x: 80, y: 92 },
         { id: "h-ext-banner", kind: "door", to: "banner", label: "현수막 가까이 보기", x: 50.5, y: 79 },
         { id: "h-ext-door", kind: "door", to: "lobby", label: "입구로 들어가기", x: 69.5, y: 74 },
       ],
@@ -396,6 +391,7 @@ window.YEEUN = {
       floor: "out", title: "33주년 현수막", type: "flat", art: "exterior", image: "photos/banner.webp",
       caption: "\"오직 하나님의 은혜입니다.\" 설립 33주년.",
       hotspots: [
+        { id: "s-100", kind: "story", story: 100, where: "현수막 앞 인도", x: 45, y: 82 },
         { id: "s-99", kind: "story", story: 99, where: "‘33주년’ 글자", x: 36, y: 22 },
         { id: "s-145", kind: "story", story: 145, where: "‘은혜’ 글자", x: 62, y: 36 },
         { id: "s-102", kind: "story", story: 102, where: "담장 위 화단", x: 20, y: 34 },
@@ -551,6 +547,7 @@ window.YEEUN = {
       view: { pos: [8.2, 1.6, -1.0], look: [14, 1.3, -11] },
       caption: "수련회 짐과 감자 상자가 쌓였다 비워지는 방.",
       hotspots: [
+        { id: "s-253", kind: "story", story: 253, where: "쌓아 둔 파란 의자 (수련회 짐)", p: [18.8, 1.6, -1.5] },
         { id: "s-160", kind: "story", story: 160, where: "거울 벽 (뮤지컬 연습)", p: [11, 1.9, -10.9] },
         { id: "s-175", kind: "story", story: 175, where: "거울 벽 (수련회 전 다이어트)", p: [15, 1.9, -10.9] },
         { id: "h-mu-back", kind: "door", to: "hallB1", label: "복도로", p: [5.6, 1.0, -2.8] },
@@ -605,6 +602,8 @@ window.YEEUN = {
       view: { pos: [12.6, 6.15, -2.5], look: [-8, 5.3, 8] },
       caption: "자판기 앞에서 시작된 대화가 많습니다.",
       hotspots: [
+        { id: "s-71", kind: "story", story: 71, where: "주차장 문 위 비상구 표시", p: [-14.9, 7.9, -1.4] },
+        { id: "s-204", kind: "story", story: 204, where: "주차장 유리문 옆", p: [-14.9, 5.4, 1.6] },
         { id: "s-144", kind: "story", story: 144, where: "1층 크리스마스 트리", p: [-13.6, 7.9, -3.6] },
         { id: "s-127", kind: "story", story: 127, where: "라운지 원탁", p: [-9.5, 5.6, 7.6] },
         { id: "s-79", kind: "story", story: 79, where: "분홍 의자 원탁", p: [-6.8, 5.6, 9.3] },
@@ -627,6 +626,8 @@ window.YEEUN = {
       floor: "1F", title: "주차장", type: "flat", art: "parking", image: null,
       caption: "예배가 끝나면, 사람들은 여기서 다시 세상으로 흩어집니다.",
       hotspots: [
+        { id: "s-186", kind: "story", story: 186, where: "주차장 가운데 (세상으로 나가는 길)", x: 42, y: 45 },
+        { id: "s-104", kind: "story", story: 104, where: "주차 라인 (마라톤 출발선)", x: 88, y: 85 },
         { id: "s-89", kind: "story", story: 89, where: "흰 승합차 자리", x: 30, y: 80 },
         { id: "s-116", kind: "story", story: 116, where: "관광버스 출발하던 곳", x: 76, y: 30 },
         { id: "s-84", kind: "story", story: 84, where: "배웅 나가던 차", x: 55, y: 68 },
@@ -750,7 +751,6 @@ window.YEEUN = {
         { id: "s-136", kind: "story", story: 136, where: "가운데 소파", x: 55, y: 75 },
         { id: "s-224", kind: "story", story: 224, where: "노을 지는 쪽", x: 85, y: 58 },
         { id: "s-248", kind: "story", story: 248, where: "오른쪽 난간 끝", x: 88, y: 72 },
-        { id: "s-253", kind: "story", story: 253, where: "계단 옆 난간", x: 22, y: 68 },
         { id: "h-rf-down", kind: "door", to: "dining", label: "계단 아래로 · 3층", x: 10, y: 70 },
       ],
     },
