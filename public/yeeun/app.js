@@ -351,7 +351,7 @@ async function worldLayer(layer, sc) {
       const show = q.front && q.dist < 42;
       n.style.display = show ? "" : "none";
       if (show) {
-        const s = Math.max(0.55, Math.min(1.05, 7 / q.dist));
+        const s = Math.max(h.kind === "story" ? 0.8 : 0.55, Math.min(1.05, 7 / q.dist)); // 멀리 있는 글도 글씨가 읽히도록
         n.style.transform = `translate3d(${q.x}px, ${q.y}px, 0) scale(${s.toFixed(3)})`;
         n.style.zIndex = String(1000 - Math.round(q.dist * 10));
       }
@@ -964,7 +964,12 @@ if (EDIT) {
 $("intro-title").textContent = DATA.book.title;
 const [hashScene, hashStory] = decodeURIComponent(location.hash.slice(1)).split("/");
 const first = DATA.scenes[hashScene] ? hashScene : DATA.start;
-go(first, { instant: true, push: false }).then(() => {
+/* 3D 표지판은 캔버스에 글씨를 그리므로, 글꼴이 내려받아진 뒤에 첫 장면을 만듭니다 (최대 2.5초 대기) */
+const fontsReady = Promise.race([
+  Promise.all(["400 20px NanumSquareRound", "700 20px NanumSquareRound", "800 20px NanumSquareRound", "700 20px \"Gowun Batang\""].map((f) => document.fonts?.load(f, "예은교회")).filter(Boolean)),
+  new Promise((r) => setTimeout(r, 2500)),
+]).catch(() => {});
+fontsReady.then(() => go(first, { instant: true, push: false })).then(() => {
   if (hashScene && DATA.scenes[hashScene] || EDIT) {
     $("intro").classList.add("hide");
     if (hashStory && GROUPS[hashStory]) openGroup(hashStory);

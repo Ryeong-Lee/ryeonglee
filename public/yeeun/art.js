@@ -42,11 +42,11 @@ function sideDoor(side, xa, xb, r, fill = "url(#wood)", label = "", room = { x1:
   DOOR_LOG.push({ label, x: +(mx / 16).toFixed(1), y: +(((da + db + ba + bb) / 4) / 9).toFixed(1) });
   return `<polygon points="${xa},${da} ${xb},${db} ${xb},${bb} ${xa},${ba}" fill="${fill}" stroke="#5d3f28" stroke-width="6"/>
     <circle cx="${side === "L" ? xb - 18 : xa + 18}" cy="${(bb + db) / 2 + 30}" r="7" fill="#e8c873"/>
-    ${label ? `<rect x="${mx - Math.max(70, label.length * 12 + 14)}" y="${my - 62}" width="${Math.max(140, label.length * 24 + 28)}" height="40" rx="8" fill="#fffaf0" stroke="#5d3f28" stroke-width="3"/><text x="${mx}" y="${my - 34}" text-anchor="middle" font-size="24" font-weight="700" fill="#5d3f28" font-family="Pretendard, sans-serif">${label}</text>` : ""}`;
+    ${label ? `<rect x="${mx - Math.max(70, label.length * 12 + 14)}" y="${my - 62}" width="${Math.max(140, label.length * 24 + 28)}" height="40" rx="8" fill="#fffaf0" stroke="#5d3f28" stroke-width="3"/><text x="${mx}" y="${my - 34}" text-anchor="middle" font-size="24" font-weight="700" fill="#5d3f28" font-family="NanumSquareRound, Pretendard, sans-serif">${label}</text>` : ""}`;
 }
 
 function sign(x, y, text, w = 180, size = 26, fill = "#fffaf0", color = "#5d3f28") {
-  return `<rect x="${x - w / 2}" y="${y - 26}" width="${w}" height="46" rx="10" fill="${fill}" stroke="${color}" stroke-width="3"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="${size}" font-weight="700" fill="${color}" font-family="Pretendard, sans-serif">${text}</text>`;
+  return `<rect x="${x - w / 2}" y="${y - 26}" width="${w}" height="46" rx="10" fill="${fill}" stroke="${color}" stroke-width="3"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="${size}" font-weight="700" fill="${color}" font-family="NanumSquareRound, Pretendard, sans-serif">${text}</text>`;
 }
 
 function cross(x, y, s = 1, c = "#7a5233") {
@@ -67,7 +67,7 @@ function corridor({ left = [], right = [], back = "wc", stairs = "", wall = "#ef
     ${left.map((t, i) => sideDoor("L", L[i][0], L[i][1], 0.62, "url(#wood)", t, R)).join("")}
     ${right.map((t, i) => sideDoor("R", Rr[i][0], Rr[i][1], 0.62, "url(#wood)", t, R)).join("")}
     ${back === "wc" ? `<rect x="680" y="370" width="110" height="190" fill="#a9c0c7" stroke="#5c7680" stroke-width="5"/><rect x="810" y="370" width="110" height="190" fill="#e6b8b3" stroke="#8c5a55" stroke-width="5"/>
-      <text x="735" y="460" text-anchor="middle" font-size="40" fill="#3e5872" font-family="Pretendard, sans-serif">♂</text><text x="865" y="460" text-anchor="middle" font-size="40" fill="#8c3a35" font-family="Pretendard, sans-serif">♀</text>` : ""}
+      <text x="735" y="460" text-anchor="middle" font-size="40" fill="#3e5872" font-family="NanumSquareRound, Pretendard, sans-serif">♂</text><text x="865" y="460" text-anchor="middle" font-size="40" fill="#8c3a35" font-family="NanumSquareRound, Pretendard, sans-serif">♀</text>` : ""}
     ${sign(800, 330, "화장실", 140, 22)}
     ${stairs ? sign(800, 620, stairs, 220, 22, "#2f241b", "#fffaf0") : ""}
     <path d="M760 560L560 900M840 560L1040 900" stroke="#a89a85" stroke-width="3" opacity=".5"/>
@@ -95,8 +95,8 @@ const ART = {
       <g stroke="#fff" stroke-width="22" fill="none">${[...Array(10)].map((_, i) => `<path d="M${260 + i * 160} 0V${H}"/>`).join("")}${[...Array(7)].map((_, i) => `<path d="M240 ${40 + i * 150}H${W}"/>`).join("")}</g>
       <path d="M240 340H${W}" stroke="#f7d88b" stroke-width="34"/>
       <path d="M900 0V${H}" stroke="#f7d88b" stroke-width="34"/>
-      <text x="130" y="470" font-size="30" fill="#6c8aa0" font-family="Pretendard, sans-serif" transform="rotate(-80 130 470)">하천</text>
-      <text x="420" y="320" font-size="34" font-weight="800" fill="#8b8577" font-family="Pretendard, sans-serif" letter-spacing="6">노원구 상계동</text>
+      <text x="130" y="470" font-size="30" fill="#6c8aa0" font-family="NanumSquareRound, Pretendard, sans-serif" transform="rotate(-80 130 470)">하천</text>
+      <text x="420" y="320" font-size="34" font-weight="800" fill="#8b8577" font-family="NanumSquareRound, Pretendard, sans-serif" letter-spacing="6">노원구 상계동</text>
       <g transform="translate(980 414)">
         <circle r="80" fill="url(#glow)"/>
         <ellipse cx="0" cy="8" rx="22" ry="8" fill="#000" opacity=".2"/>
@@ -125,7 +125,7 @@ const ART = {
       <rect x="790" y="110" width="20" height="40" fill="#8f5a43"/>
       <!-- 간판 -->
       <rect x="610" y="440" width="380" height="64" rx="6" fill="#fffaf0" stroke="#6b4630" stroke-width="5"/>
-      <text x="800" y="484" text-anchor="middle" font-size="38" font-weight="800" fill="#6b4630" font-family="Pretendard, sans-serif" letter-spacing="8">예은교회</text>
+      <text x="800" y="484" text-anchor="middle" font-size="38" font-weight="800" fill="#6b4630" font-family="NanumSquareRound, Pretendard, sans-serif" letter-spacing="8">예은교회</text>
       <!-- 출입문 -->
       <rect x="700" y="515" width="200" height="95" fill="#6b4630"/>
       <rect x="712" y="525" width="84" height="85" fill="url(#glass)"/><rect x="804" y="525" width="84" height="85" fill="url(#glass)"/>
@@ -160,7 +160,7 @@ const ART = {
       <!-- 계단 -->
       ${[...Array(7)].map((_, i) => `<polygon points="${1180 + i * 30},${640 - i * 50} ${1600},${600 - i * 60} ${1600},${640 - i * 60} ${1180 + i * 30},${680 - i * 50}" fill="${i % 2 ? "#d9cbb3" : "#e6dac6"}"/>`).join("")}
       ${sign(1420, 230, "↑ 1층  ↓ B1", 200, 22)}
-      <text x="800" y="150" text-anchor="middle" font-size="26" font-weight="700" fill="#6b5a4a" font-family="Pretendard, sans-serif">2층</text>
+      <text x="800" y="150" text-anchor="middle" font-size="26" font-weight="700" fill="#6b5a4a" font-family="NanumSquareRound, Pretendard, sans-serif">2층</text>
       <!-- 벤치 -->
       <rect x="430" y="690" width="420" height="40" rx="8" fill="url(#wood)"/><rect x="430" y="640" width="420" height="22" rx="8" fill="#8a6342"/>
       <rect x="450" y="730" width="18" height="80" fill="#6d4c32"/><rect x="812" y="730" width="18" height="80" fill="#6d4c32"/>
@@ -185,8 +185,8 @@ const ART = {
       <!-- 아이들 그림, 달란트판 -->
       ${[0, 1, 2, 3].map((i) => `<rect x="${90 + i * 90}" y="${230 + i * 22}" width="70" height="80" fill="${["#ffe6a8", "#cfe3c3", "#f6cfc8", "#cde0f0"][i]}" stroke="#fff" stroke-width="5" transform="skewY(8)"/>`).join("")}
       <polygon points="1200,260 1460,220 1460,440 1200,460" fill="#fffdf6" stroke="#7a5233" stroke-width="5"/>
-      <text x="1330" y="300" text-anchor="middle" font-size="26" font-weight="800" fill="#b5533c" font-family="Pretendard, sans-serif">달란트 ★</text>
-      ${[0, 1, 2].map((i) => `<text x="1240" y="${350 + i * 34}" font-size="22" fill="#e8b84a" font-family="Pretendard, sans-serif">${"★".repeat(5 - i)}</text>`).join("")}
+      <text x="1330" y="300" text-anchor="middle" font-size="26" font-weight="800" fill="#b5533c" font-family="NanumSquareRound, Pretendard, sans-serif">달란트 ★</text>
+      ${[0, 1, 2].map((i) => `<text x="1240" y="${350 + i * 34}" font-size="22" fill="#e8b84a" font-family="NanumSquareRound, Pretendard, sans-serif">${"★".repeat(5 - i)}</text>`).join("")}
       ${chairs.join("")}
     `);
   },
@@ -216,12 +216,12 @@ const ART = {
       ${room({ x1: 440, y1: 230, x2: 1160, y2: 590, wall: "#f2ede4", side: "#e4ddd0", floor: "#b7c2b0" })}
       <!-- 현수막 -->
       <rect x="520" y="260" width="560" height="70" fill="#fffdf6" stroke="#b5533c" stroke-width="4"/>
-      <text x="800" y="306" text-anchor="middle" font-size="32" font-weight="800" fill="#b5533c" font-family="Pretendard, sans-serif">여름 수련회 · 당진 수양관</text>
+      <text x="800" y="306" text-anchor="middle" font-size="32" font-weight="800" fill="#b5533c" font-family="NanumSquareRound, Pretendard, sans-serif">여름 수련회 · 당진 수양관</text>
       <!-- 사진 벽 -->
       ${[...Array(8)].map((_, i) => `<rect x="${520 + (i % 4) * 140}" y="${360 + Math.floor(i / 4) * 100}" width="110" height="80" fill="${["#cfe3c3", "#f6dcc0", "#cde0f0", "#f2d1cb"][i % 4]}" stroke="#fff" stroke-width="6"/>`).join("")}
       <!-- 접이식 테이블, 감자 상자, 공 -->
       ${[0, 1, 2].map((i) => `<rect x="${110 + i * 26}" y="${330 + i * 30}" width="30" height="380" rx="6" fill="#8a7a68"/>`).join("")}
-      <rect x="1220" y="620" width="160" height="110" fill="#b08558"/><text x="1300" y="690" text-anchor="middle" font-size="26" font-weight="800" fill="#fffaf0" font-family="Pretendard, sans-serif">감자</text>
+      <rect x="1220" y="620" width="160" height="110" fill="#b08558"/><text x="1300" y="690" text-anchor="middle" font-size="26" font-weight="800" fill="#fffaf0" font-family="NanumSquareRound, Pretendard, sans-serif">감자</text>
       ${[0, 1, 2].map((i) => `<ellipse cx="${1240 + i * 50}" cy="615" rx="26" ry="18" fill="#c9a26b"/>`).join("")}
       <circle cx="1460" cy="760" r="52" fill="#e7854f"/><path d="M1410 760h100M1460 708v104" stroke="#b5533c" stroke-width="4"/>
       <!-- 운동화 -->
@@ -241,7 +241,7 @@ const ART = {
       <ellipse cx="800" cy="440" rx="240" ry="190" fill="url(#glow)" opacity=".7"/>
       ${sign(800, 272, "주차장 →", 170)}
       <rect x="975" y="400" width="90" height="200" fill="#a9c0c7" stroke="#5c7680" stroke-width="5"/>
-      <text x="1020" y="480" text-anchor="middle" font-size="40" fill="#3e5872" font-family="Pretendard, sans-serif">♂</text>
+      <text x="1020" y="480" text-anchor="middle" font-size="40" fill="#3e5872" font-family="NanumSquareRound, Pretendard, sans-serif">♂</text>
       <!-- 자판기 두 대 -->
       ${[0, 1].map((i) => `<g transform="translate(${110 + i * 190} ${300 + i * 30})"><rect width="170" height="${430 - i * 40}" rx="10" fill="${i ? "#3e6e8c" : "#b5533c"}"/><rect x="16" y="20" width="138" height="${200 - i * 20}" fill="#e9f3f6"/>${[...Array(8)].map((_, k) => `<rect x="${26 + (k % 4) * 32}" y="${32 + Math.floor(k / 4) * 70}" width="22" height="50" rx="6" fill="${["#f2c14e", "#e2574c", "#7fb069", "#5b8fd1"][k % 4]}"/>`).join("")}<rect x="40" y="${300 - i * 30}" width="90" height="40" fill="#2f2b29"/></g>`).join("")}
       <!-- 계단 -->
@@ -297,7 +297,7 @@ const ART = {
       <!-- 앨범 -->
       <polygon points="600,700 1000,700 1080,820 520,820" fill="url(#wood)"/>
       <rect x="660" y="660" width="260" height="70" fill="#7a2f2b" transform="skewX(-12)"/><rect x="700" y="672" width="180" height="46" fill="#e8d6a8" transform="skewX(-12)"/>
-      <text x="770" y="704" text-anchor="middle" font-size="18" font-weight="700" fill="#7a2f2b" font-family="Pretendard, sans-serif" transform="skewX(-12)">예은 30년</text>
+      <text x="770" y="704" text-anchor="middle" font-size="18" font-weight="700" fill="#7a2f2b" font-family="NanumSquareRound, Pretendard, sans-serif" transform="skewX(-12)">예은 30년</text>
     `);
   },
 
@@ -340,7 +340,7 @@ const ART = {
       ${[0, 1, 2, 3, 4].map((i) => `<ellipse cx="${880 + i * 32}" cy="${394}" rx="12" ry="30" fill="#fffaf0" stroke="#c9b89c" stroke-width="2"/>`).join("")}
       <!-- 당번표 -->
       <rect x="1100" y="190" width="270" height="200" fill="#fffdf6" stroke="#7a5233" stroke-width="5" transform="skewY(-6)"/>
-      <text x="1235" y="250" text-anchor="middle" font-size="26" font-weight="700" fill="#7a5233" font-family="Pretendard, sans-serif" transform="skewY(-6)">오늘의 식탁</text>
+      <text x="1235" y="250" text-anchor="middle" font-size="26" font-weight="700" fill="#7a5233" font-family="NanumSquareRound, Pretendard, sans-serif" transform="skewY(-6)">오늘의 식탁</text>
       ${[0, 1, 2, 3].map((i) => `<rect x="1130" y="${275 + i * 26}" width="${150 + (i % 2) * 50}" height="10" fill="#e3d4bd" transform="skewY(-6)"/>`).join("")}
       <!-- 긴 식탁 -->
       <polygon points="560,640 1040,640 1260,880 340,880" fill="#b98e62" stroke="#8a6342" stroke-width="5"/>

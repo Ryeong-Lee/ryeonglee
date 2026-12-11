@@ -31,7 +31,7 @@ function canvasTex(w, h, draw, repeat) {
   return t;
 }
 const FONT = '"Gowun Batang", "Noto Serif KR", "Noto Serif CJK KR", serif';
-const SANS = '"Pretendard Variable", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", sans-serif';
+const SANS = '"NanumSquareRound", "Pretendard Variable", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", sans-serif';
 
 /* 반사용 환경맵: 밝은 실내 */
 function environment(renderer) {
