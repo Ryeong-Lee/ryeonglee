@@ -901,6 +901,12 @@ function b1(scene) {
   const arcs = [];
   for (let r = 0; r < 3; r++) { const R = 3 + r * 1.1; for (let k = -6 - r; k <= 6 + r; k++) { const a = (k / (7 + r)) * 1.05; arcs.push([-12 + Math.sin(a) * R, -9.4 + Math.cos(a) * R, a + Math.PI]); } }
   chairs(arcs.map(([x, z, a]) => [x, z, a]), mWhite);
+  // 건반 (상가 성전 시절부터 쓰던 트라이톤)
+  const kb = new T.Group(); kb.position.set(-8.2, 0, -9.6); kb.rotation.y = -0.35; scene.add(kb);
+  for (const s of [-1, 1]) { const l = box(0.04, 0.8, 0.04, mDark, s * 0.45, 0.4, 0, kb); l.rotation.z = s * 0.35; }
+  box(1.25, 0.1, 0.36, mat(0x1b1c20, { roughness: 0.3 }), 0, 0.82, 0, kb);
+  box(1.1, 0.02, 0.14, mat(0xfafaf5), 0, 0.88, 0.09, kb);
+  for (let k = 0; k < 15; k++) if (k % 7 !== 2 && k % 7 !== 6) box(0.035, 0.02, 0.08, mDark, -0.5 + k * 0.071, 0.9, 0.06, kb);
   // 방송 책상
   const desk = new T.Group(); desk.position.set(-18, 0, -1.6); scene.add(desk);
   box(1.8, 0.05, 0.75, mWhite, 0, 0.74, 0, desk); box(0.05, 0.74, 0.7, mWhite, -0.85, 0.37, 0, desk); box(0.05, 0.74, 0.7, mWhite, 0.85, 0.37, 0, desk);

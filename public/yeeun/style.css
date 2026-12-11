@@ -346,3 +346,21 @@ body.placing .scene { cursor: copy; }
 .overlay .hs { transition: opacity 0.4s; }
 .walk-ripple { position: fixed; z-index: 8; width: 60px; height: 22px; margin: -11px 0 0 -30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 14px rgba(123, 97, 255, 0.8); pointer-events: none; animation: ripple 0.9s var(--ease) forwards; }
 @keyframes ripple { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+
+/* 글 하나하나: 작은 말풍선 (자리 이름 · 제목 · 글쓴이) */
+.hs-story .bubble { gap: 8px; padding: 6px 12px 6px 6px; border-radius: 18px; max-width: min(230px, 56vw); }
+.hs-story .avatar { width: 32px; height: 32px; font-size: 13.5px; }
+.hs-story .bubble em { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.hs-story .bubble b { font-size: 13px; line-height: 1.28; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hs-story .bubble small { font-size: 11px; margin-top: 1px; }
+.hs-story .quest { top: -11px; padding: 1px 6px; font-size: 9px; }
+.hs-story .tail { width: 10px; height: 10px; margin-top: -6px; }
+.hs-story .stem { height: 16px; }
+.hs-story .ground { width: 30px; height: 10px; left: -15px; top: -5px; }
+.hs-story:hover, .hs-story:focus-within { z-index: 5; }
+.hs.ping .bubble { animation: ping 0.8s ease-in-out 4; }
+@keyframes ping { 0%, 100% { box-shadow: var(--shadow); transform: none; } 50% { box-shadow: 0 0 0 6px rgba(255, 204, 51, 0.85), var(--shadow); transform: scale(1.12); } }
+@media (max-width: 720px) { .hs-story .bubble small { display: none; } .hs-story .bubble { max-width: 46vw; } }
+.story-list li { position: relative; }
+.story-place { display: block; margin: -6px 0 6px 54px; padding: 2px 9px; border: 0; border-radius: 999px; background: rgba(123, 97, 255, 0.08); color: var(--violet); font-size: 11.5px; font-weight: 700; cursor: pointer; text-align: left; }
+.story-place:hover { background: rgba(123, 97, 255, 0.18); }

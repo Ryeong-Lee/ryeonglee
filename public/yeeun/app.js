@@ -34,6 +34,9 @@ const ALL_IDS = Object.values(GROUPS).flatMap((g) => g.ids);
 const floorOf = (sceneId) => DATA.floors.find((f) => f.id === DATA.scenes[sceneId]?.floor) || null;
 const floorIdx = (sceneId) => { const i = DATA.floors.findIndex((f) => f.id === DATA.scenes[sceneId]?.floor); return i < 0 ? 99 : i; };
 const sceneOfGroup = (key) => Object.keys(DATA.scenes).find((k) => DATA.scenes[k].hotspots.some((h) => h.kind === "group" && h.group === key));
+/* 글 하나하나가 놓인 자리 */
+const spotOfStory = (id) => { for (const [k, sc] of Object.entries(DATA.scenes)) { const h = sc.hotspots.find((x) => x.kind === "story" && +x.story === +id); if (h) return { sid: k, h }; } return null; };
+const placeName = (sid) => { const sc = DATA.scenes[sid], fl = floorOf(sid); return `${fl && !sc.title.startsWith(fl.name) ? fl.name + " " : ""}${sc.title}`; };
 const storyTitle = (id) => DATA.titles?.[id] || `이야기 #${id}`;
 const storyAuthor = (id) => DATA.authors?.[id] || "";
 const groupOfStory = (id) => Object.keys(GROUPS).find((k) => GROUPS[k].ids.includes(+id));
@@ -71,7 +74,7 @@ function hotspotEl(h, i) {
     n.innerHTML = `<div class="ground"></div><div class="pin" style="--d:${(i * 0.7) % 4}s"><div class="appear" ${a}>
       <button class="bubble" type="button">${r ? "" : `<span class="quest">NEW</span>`}
         <span class="avatar author" style="--c:${colorOf(au)}">${r ? ICON("i-check") : esc(initial(au))}</span>
-        <span class="txt"><em>${esc(g?.part.no ?? "")} · ${esc(g?.title ?? "")}</em><b>${esc(storyTitle(h.story))}</b><small>${esc(au)}</small></span></button>
+        <span class="txt">${h.where ? `<em>📍 ${esc(h.where)}</em>` : `<em>${esc(g?.part.no ?? "")} · ${esc(g?.title ?? "")}</em>`}<b>${esc(storyTitle(h.story))}</b><small>${esc(au)}</small></span></button>
       <div class="tail"></div><div class="stem"></div></div></div>`;
   } else {
     const t = DATA.scenes[h.to], backward = BACKWARD.test(h.label || "");
@@ -629,16 +632,12 @@ function renderTOC() {
     const li = el("li", "", `<div class="ch-head"><div class="ch-no">${esc(p.no)}</div><div class="ch-title">${esc(p.title)}</div></div><div class="ch-desc">${esc(p.sub || "")}</div>`);
     li.style.setProperty("--i", pi);
     for (const g of p.groups) {
-      const sid = sceneOfGroup(g.key);
-      const sc = sid && DATA.scenes[sid], fl = sid && floorOf(sid);
-      const here = current?.id === sid;
+      const sids = [...new Set(g.ids.map((id) => spotOfStory(id)?.sid).filter(Boolean))];
+      const sid = sids[0], sc = sid && DATA.scenes[sid], fl = sid && floorOf(sid);
+      const here = sids.includes(current?.id);
       const dn = groupDone(g);
-      const b = el("button", "place" + (here ? " here" : "") + (dn === g.ids.length ? " done" : ""), `${ICON("i-pin")}<span class="g"><span class="g-t">${esc(g.title)}</span><span class="g-loc">${esc(fl && sc && sc.title !== fl.name && !sc.title.startsWith(fl.name) ? fl.name + " " : "")}${esc(sc ? sc.title : "미배치")}</span></span><span class="g-n">${dn ? `${dn}/` : ""}${g.ids.length}편</span>`);
-      b.onclick = async () => {
-        if (!sid) return openGroup(g.key);
-        closeDrawer();
-        if (!here) { await go(sid); setTimeout(() => openGroup(g.key), 650); } else openGroup(g.key);
-      };
+      const b = el("button", "place" + (here ? " here" : "") + (dn === g.ids.length ? " done" : ""), `${ICON("i-pin")}<span class="g"><span class="g-t">${esc(g.title)}</span><span class="g-loc">${sids.length ? esc(sids.slice(0, 3).map(placeName).join(" · ") + (sids.length > 3 ? ` 외 ${sids.length - 3}곳` : "")) : "미배치"}</span></span><span class="g-n">${dn ? `${dn}/` : ""}${g.ids.length}편</span>`);
+      b.onclick = () => { closeDrawer(); openGroup(g.key); };
       li.append(b);
     }
     toc.append(li);
@@ -710,9 +709,8 @@ function openGroup(key) {
 }
 function fillGroup(key, g) {
   openId = key;
-  const sid = sceneOfGroup(key), fl = sid && floorOf(sid);
   $("r-mark").textContent = g.part.no;
-  $("r-kicker").textContent = `${g.part.no} ${g.part.title}${sid ? ` · 📍 ${fl ? fl.name + " " : ""}${DATA.scenes[sid].title}` : ""}`;
+  $("r-kicker").textContent = `${g.part.no} ${g.part.title}`;
   $("r-title").textContent = g.title;
   $("r-author").textContent = `${g.ids.length}편의 이야기`;
   const body = $("r-body");
@@ -726,7 +724,14 @@ function fillGroup(key, g) {
     const a = el(has ? "button" : "a", "story-item" + (read.has(String(id)) ? " read" : ""), `<span class="ava" style="--c:${colorOf(au)}">${esc(initial(au))}</span><span class="t"><b>${esc(storyTitle(id))}</b>${au ? `<small>${esc(au)}</small>` : ""}</span><span class="go">${read.has(String(id)) ? "✓ 읽음" : has ? "읽기" : "읽기 ↗"}</span>`);
     if (has) a.onclick = () => openStory(id, key);
     else { a.href = storyLink(id); a.target = "_blank"; a.rel = "noopener"; a.onclick = () => { markRead(id); setTimeout(() => openGroup(key), 300); }; }
-    li.append(a); ol.append(li);
+    li.append(a);
+    const sp = spotOfStory(id);
+    if (sp) {
+      const pin = el("button", "story-place", `📍 ${esc(placeName(sp.sid))} · ${esc(sp.h.where || "")}`);
+      pin.onclick = () => goToStory(id);
+      li.append(pin);
+    }
+    ol.append(li);
   });
   body.append(ol);
   if (EDIT) body.append(el("div", "pending", "편집 안내: 제목은 data.js 의 titles 에, 본문은 bodies 에 글 번호로 넣으면 여기서 바로 읽을 수 있어요."));
@@ -738,12 +743,20 @@ function fillGroup(key, g) {
   $("r-next").hidden = !nextKey;
   if (nextKey) {
     $("r-next").textContent = `다음 묶음: ${GROUPS[nextKey].title} →`;
-    $("r-next").onclick = async () => {
-      const ns = sceneOfGroup(nextKey);
-      if (ns && ns !== current.id) { closeStory(); await go(ns); setTimeout(() => openGroup(nextKey), 650); }
-      else openGroup(nextKey);
-    };
+    $("r-next").onclick = () => openGroup(nextKey);
   }
+}
+
+/* 그 글이 놓인 자리로 가서, 말풍선을 반짝이기 */
+async function goToStory(id) {
+  const sp = spotOfStory(id);
+  if (!sp) return;
+  closeStory(); closeDrawer();
+  if (current?.id !== sp.sid) await go(sp.sid);
+  setTimeout(() => {
+    const n = document.querySelector(`.hs[data-hid="${sp.h.id}"]`);
+    if (n) { n.classList.add("ping"); setTimeout(() => n.classList.remove("ping"), 3200); }
+  }, 700);
 }
 
 /* 본문이 data.js 에 있는 글은 이 안에서 바로 읽기 */
@@ -756,7 +769,8 @@ function fillStory(id, key, single) {
   openId = key || String(id);
   const g = GROUPS[key];
   $("r-mark").textContent = g ? g.part.no : "";
-  $("r-kicker").textContent = g ? `${g.part.no} ${g.part.title} · ${g.title}` : "";
+  const sp = spotOfStory(id);
+  $("r-kicker").textContent = [g ? `${g.part.no} ${g.part.title} · ${g.title}` : "", sp ? `📍 ${placeName(sp.sid)} · ${sp.h.where || ""}` : ""].filter(Boolean).join("  ");
   $("r-title").textContent = storyTitle(id);
   $("r-author").textContent = storyAuthor(id) ? `글 · ${storyAuthor(id)}` : "";
   const body = DATA.bodies?.[id];
@@ -766,7 +780,7 @@ function fillStory(id, key, single) {
   $("r-link").textContent = body ? "전자책에서 보기 ↗" : "전자책에서 읽기 ↗";
   $("r-link").onclick = () => { markRead(id); };
   $("r-next").hidden = !g;
-  $("r-next").textContent = single ? `「${g?.title}」 묶음 전체 보기` : "← 목록으로";
+  $("r-next").textContent = single ? `「${g?.title}」 묶음의 다른 글 보기` : "← 목록으로";
   $("r-next").onclick = () => openGroup(key);
   if (body) markRead(id);
 }
@@ -811,7 +825,7 @@ function addHotspot(kind, p) {
   if (kind === "group") {
     h.group = Object.keys(GROUPS).find((k) => !sceneOfGroup(k)) || Object.keys(GROUPS)[0];
   } else if (kind === "story") {
-    h.story = ALL_IDS[0];
+    h.story = ALL_IDS.find((id) => !spotOfStory(id)) || ALL_IDS[0];
   } else {
     h.to = Object.keys(DATA.scenes).find((k) => k !== current.id);
     h.label = DATA.scenes[h.to].title;
@@ -889,6 +903,7 @@ function renderEditor() {
     ed.append(el("hr"));
     if (h.kind === "story") {
       ed.append(choice("글", String(h.story), ALL_IDS.map((id) => [String(id), `${storyTitle(id)} · ${storyAuthor(id)}`]), (v) => { h.story = +v; refresh(); renderEditor(); }));
+      ed.append(field("놓인 자리 (말풍선 위 📍)", h.where || "", (v) => { h.where = v; refresh(); }));
     } else if (h.kind === "group") {
       ed.append(choice("목차 묶음", h.group, Object.entries(GROUPS).map(([k, g]) => [k, `${g.part.no} · ${g.title}${sceneOfGroup(k) && sceneOfGroup(k) !== current.id ? " (다른 장소에 있음)" : ""}`]), (v) => { h.group = v; refresh(); renderEditor(); }));
     } else {
@@ -903,8 +918,8 @@ function renderEditor() {
     ed.append(r2);
   }
 
-  const unplaced = Object.keys(GROUPS).filter((k) => !sceneOfGroup(k));
-  if (unplaced.length) { ed.append(el("hr")); ed.append(el("div", "muted", `아직 어느 장소에도 없는 묶음: ${unplaced.map((k) => esc(GROUPS[k].title)).join(", ")}`)); }
+  const unplaced = ALL_IDS.filter((id) => !spotOfStory(id));
+  if (unplaced.length) { ed.append(el("hr")); ed.append(el("div", "muted", `아직 어느 자리에도 없는 글: ${unplaced.map((id) => esc(storyTitle(id))).join(", ")}`)); }
   ed.append(el("hr"));
   const r3 = el("div", "row");
   r3.append(button("data.js 내보내기", exportData, "btn"));
